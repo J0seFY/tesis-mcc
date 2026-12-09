@@ -1,0 +1,40 @@
+\documentclass[tikz,border=5mm]{standalone}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric, fit}
+
+\definecolor{slate}{HTML}{2F4F4F}
+\definecolor{mint}{HTML}{4A7C59}
+\definecolor{ochre}{HTML}{D97724}
+\definecolor{darkgray}{HTML}{333333}
+
+\begin{document}
+\begin{tikzpicture}[
+    seq/.style={rectangle, draw=darkgray!80, fill=white, thick, rounded corners=3pt, minimum width=3cm, minimum height=0.8cm, font=\small\sffamily\bfseries},
+    part/.style={rectangle, draw=darkgray, text=white, thick, font=\small\sffamily\bfseries, minimum width=3.5cm, minimum height=1.2cm, rounded corners=5pt, align=center},
+    arrow/.style={-Stealth, very thick, draw=darkgray!70}
+]
+
+    % Left Nodes: Sequences
+    \node[seq] (s3) {Secuencia 3};
+    \node[seq] [below=0.3cm of s3] (s4) {Secuencia 4};
+    \node[seq] [below=0.3cm of s4] (s5) {Secuencia 5};
+    \node[seq] [below=0.8cm of s5] (s6) {Secuencia 6};
+    \node[seq] [below=0.8cm of s6] (s7) {Secuencia 7};
+
+    % Right Nodes: Subsets (Partitions)
+    \node[part, fill=slate, right=3.5cm of s4] (train) {Entrenamiento\\(65.70\%)};
+    \node[part, fill=mint, right=3.5cm of s6] (val) {Validación\\(14.92\%)};
+    \node[part, fill=ochre, right=3.5cm of s7] (test) {Prueba\\(19.38\%)};
+
+    % Drawing Arrows with grouping perspective
+    \draw[arrow] (s3.east) -- (train.west);
+    \draw[arrow] (s4.east) -- (train.west);
+    \draw[arrow] (s5.east) -- (train.west);
+    \draw[arrow] (s6.east) -- (val.west);
+    \draw[arrow] (s7.east) -- (test.west);
+    
+    % Optional visual bounding box for Grouping clarity
+    \node[draw=slate!40, dashed, inner sep=8pt, rounded corners=4pt, fit=(s3) (s4) (s5)] (groupTrain) {};
+    \node[left=0.2cm of groupTrain, font=\scriptsize\sffamily\color{slate}, rotate=90, anchor=south] {Agrupación por Independencia};
+
+\end{tikzpicture}
+\end{document}

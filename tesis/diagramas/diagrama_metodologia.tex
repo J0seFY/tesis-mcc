@@ -1,0 +1,292 @@
+\begin{tikzpicture}[
+    >=Stealth,
+    font=\small,
+    base/.style={
+        draw=c_border,
+        thick,
+        rounded corners=4pt,
+        align=center,
+        inner sep=7pt
+    },
+    source/.style={
+        base,
+        fill=c_green,
+        text width=11.8cm
+    },
+    splitbox/.style={
+        base,
+        fill=white,
+        text width=3.35cm,
+        minimum height=1.35cm
+    },
+    genbox/.style={
+        base,
+        fill=c_green,
+        text width=5.2cm,
+        minimum height=1.35cm
+    },
+    pilotbox/.style={
+        base,
+        fill=white,
+        dashed,
+        text width=11.8cm
+    },
+    unitbox/.style={
+        base,
+        fill=c_green,
+        text width=11.8cm
+    },
+    qcbox/.style={
+        base,
+        fill=c_yellow,
+        text width=11.8cm
+    },
+    branch/.style={
+        base,
+        text width=5.25cm,
+        minimum height=2.7cm
+    },
+    outbox/.style={
+        base,
+        fill=white,
+        text width=4.6cm
+    },
+    stats/.style={
+        base,
+        fill=c_purple,
+        text width=11.8cm
+    },
+    final/.style={
+        base,
+        fill=c_pink,
+        text width=11.8cm
+    },
+    arrow/.style={
+        ->,
+        thick,
+        draw=c_border
+    },
+    line/.style={
+        thick,
+        draw=c_border
+    },
+    group/.style={
+        draw=c_dashblue,
+        dashed,
+        thick,
+        rounded corners=5pt,
+        inner sep=10pt
+    }
+]
+
+% 1. DATOS REALES Y PARTICIÓN
+\node[source] (flame) {
+    \textbf{FLAME2-DT: 1280 imágenes} \\[2pt]
+    \footnotesize Caso de estudio: detección de humo
+};
+
+\node[splitbox, below=1.05cm of flame, xshift=-4.0cm] (train) {
+    \textbf{Train real}\\
+    \footnotesize Secuencias 3--5\\
+    841 imágenes\\[-1pt]
+    \scriptsize Generación + referencia real
+};
+
+\node[splitbox, below=1.05cm of flame] (val) {
+    \textbf{Validación real}\\
+    \footnotesize Secuencia 6\\
+    191 imágenes\\[-1pt]
+    \scriptsize Selección de checkpoint
+};
+
+\node[splitbox, below=1.05cm of flame, xshift=4.0cm] (test) {
+    \textbf{Prueba real}\\
+    \footnotesize Secuencia 7\\
+    248 imágenes\\[-1pt]
+    \scriptsize Evaluación TSTR
+};
+
+\coordinate (splitdata) at ($(flame.south)+(0,-0.42)$);
+
+\draw[line] (flame.south) -- (splitdata);
+\draw[line] (train.north |- splitdata) -- (test.north |- splitdata);
+\draw[arrow] (train.north |- splitdata) -- (train.north);
+\draw[arrow] (val.north |- splitdata) -- (val.north);
+\draw[arrow] (test.north |- splitdata) -- (test.north);
+
+\node[group, fit=(train)(val)(test)] (splitgroup) {};
+\node[
+    fill=white,
+    text=c_dashblue,
+    font=\bfseries\footnotesize
+] at (splitgroup.north) {
+    Partición por secuencias completas
+};
+
+% 2. GENERACIÓN DE DATOS SINTÉTICOS
+\node[
+    genbox,
+    below=1.15cm of train,
+    xshift=2.0cm
+] (cg) {
+    \textbf{CycleGAN}\\[2pt]
+    \footnotesize 6 configuraciones $\times$ 3 semillas\\
+    \textbf{18 datasets sintéticos}
+};
+
+\node[
+    genbox,
+    right=0.65cm of cg
+] (sd) {
+    \textbf{Stable Diffusion + ControlNet}\\[2pt]
+    \footnotesize 8 configuraciones $\times$ 3 semillas\\
+    \textbf{24 datasets sintéticos}
+};
+
+\coordinate (splitgen) at ($(train.south)+(0,-0.50)$);
+
+\draw[line] (train.south) -- (splitgen);
+\draw[arrow] (splitgen) -| (cg.north);
+\draw[arrow] (splitgen) -| (sd.north);
+
+\coordinate (gencenter) at ($(cg.south)!0.5!(sd.south)$);
+
+\node[
+    pilotbox,
+    below=0.65cm of gencenter
+] (pilot) {
+    \textbf{Piloto previo} --- 14 configuraciones $\times$ 1 semilla\\[-1pt]
+    \scriptsize Verificación de factibilidad y estabilidad del protocolo
+};
+
+\node[
+    unitbox,
+    below=0.55cm of pilot
+] (datasets) {
+    \textbf{Experimento definitivo: 42 datasets sintéticos}\\[2pt]
+    \footnotesize
+    841 imágenes por dataset ---
+    \textbf{unidad experimental: dataset sintético}
+};
+
+\coordinate (mergegen)
+    at ($(cg.south)!0.5!(sd.south)+(0,-0.30)$);
+
+\draw[line] (cg.south) |- (mergegen);
+\draw[line] (sd.south) |- (mergegen);
+\draw[arrow] (mergegen) -- (pilot.north);
+\draw[arrow] (pilot) -- (datasets);
+
+% 3. CONSISTENCIA IMAGEN--ANOTACIÓN
+\node[
+    qcbox,
+    below=0.6cm of datasets
+] (consistency) {
+    \textbf{Control de consistencia imagen--anotación}\\[2pt]
+    \footnotesize
+    Auditoría manual por dataset: 100 imágenes, ampliable a 200
+};
+
+\draw[arrow] (datasets) -- (consistency);
+
+% 4. EVALUACIÓN DE CADA DATASET
+\node[
+    branch,
+    fill=c_yellow,
+    below=1.0cm of consistency,
+    xshift=-3.05cm
+] (metrics) {
+    \textbf{Evaluación previa}\\[4pt]
+    \footnotesize
+    FID, MS-SSIM, LPIPS\\
+    SDQM, SADGE, OLIP\\[4pt]
+    \scriptsize
+    Referencia real, cuando corresponda: \textbf{train real}
+};
+
+\node[
+    branch,
+    fill=c_blue,
+    right=0.85cm of metrics
+] (tstr) {
+    \textbf{Utilidad mediante TSTR}\\[4pt]
+    \footnotesize
+    YOLO11n, smoke-only, desde cero\\
+    42 entrenamientos\\[4pt]
+    \scriptsize
+    Train: sintético ---
+    Validación: sec. 6 ---
+    Prueba: sec. 7
+};
+
+\coordinate (spliteval)
+    at ($(consistency.south)+(0,-0.45)$);
+
+\draw[line] (consistency.south) -- (spliteval);
+\draw[arrow] (spliteval) -| (metrics.north);
+\draw[arrow] (spliteval) -| (tstr.north);
+
+\node[group, fit=(metrics)(tstr)] (evalgroup) {};
+
+\node[
+    fill=white,
+    text=c_dashblue,
+    font=\bfseries\footnotesize,
+    align=center
+] at (evalgroup.north) {
+    Para cada dataset sintético $D_j$, $j=1,\ldots,42$
+};
+
+% 5. SALIDAS DEL EXPERIMENTO
+\node[
+    outbox,
+    below=0.6cm of metrics
+] (mj) {
+    \textbf{Medidas previas} $M_{k,j}$\\
+    \scriptsize Una medida por estrategia y dataset
+};
+
+\node[
+    outbox,
+    below=0.6cm of tstr
+] (uj) {
+    \textbf{Utilidad observada} $U_j$\\
+    \scriptsize Principal: mAP@50:95 smoke
+};
+
+\draw[arrow] (metrics) -- (mj);
+\draw[arrow] (tstr) -- (uj);
+
+% 6. ANÁLISIS ESTADÍSTICO
+\node[
+    stats,
+    below=1.0cm of $(mj.south)!0.5!(uj.south)$
+] (stats) {
+    \textbf{Análisis de asociación a nivel de dataset}\\[2pt]
+    \footnotesize
+    Spearman ajustado por familia ---
+    cluster bootstrap por configuración ---
+    Holm
+};
+
+\draw[arrow] (mj.south)
+    |- ([xshift=-2.4cm]stats.north);
+
+\draw[arrow] (uj.south)
+    |- ([xshift=2.4cm]stats.north);
+
+% 7. RESULTADO DEL ANÁLISIS
+\node[
+    final,
+    below=0.6cm of stats
+] (app) {
+    \textbf{Evaluación de la aplicabilidad de las estrategias}\\[2pt]
+    \footnotesize
+    $\widehat{\rho}_{S,F}\geq0.50$ y
+    $p_{\mathrm{Holm}}<0.05$ ---
+    comparación entre estrategias
+};
+
+\draw[arrow] (stats) -- (app);
+
+\end{tikzpicture}

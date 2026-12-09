@@ -1,0 +1,20 @@
+{
+  "base": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+  "controls": {
+    "SoftEdge": {"checkpoint":"lllyasviel/control_v11p_sd15_softedge","preprocessor":"PidiNetDetector"},
+    "Depth": {"checkpoint":"lllyasviel/control_v11f1p_sd15_depth","preprocessor":"MidasDetector"}
+  },
+  "annotators": "lllyasviel/Annotators",
+  "parameters": {
+    "num_inference_steps":50, "guidance_scale":7.5, "control_guidance_start":0.0,
+    "control_guidance_end":1.0, "guess_mode":false,
+    "prompt":"realistic aerial drone photograph of a natural outdoor landscape, natural lighting, photorealistic",
+    "negative_prompt":"cartoon, illustration, painting, CGI, text, watermark, distorted image"
+  },
+  "configurations": [
+    ["SD-1","SoftEdge",0.35,1.2],["SD-2","SoftEdge",0.35,0.7],
+    ["SD-3","SoftEdge",0.65,1.2],["SD-4","SoftEdge",0.65,0.7],
+    ["SD-5","Depth",0.35,1.2],["SD-6","Depth",0.35,0.7],
+    ["SD-7","Depth",0.65,1.2],["SD-8","Depth",0.65,0.7]
+  ]
+}

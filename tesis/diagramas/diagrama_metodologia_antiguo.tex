@@ -1,0 +1,92 @@
+\documentclass{standalone}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{tikz}
+\usetikzlibrary{positioning, calc, babel, fit}
+
+% Definición de la paleta de colores pastel de alta fidelidad
+\definecolor{c_green}{RGB}{218, 242, 230}
+\definecolor{c_yellow}{RGB}{253, 244, 213}
+\definecolor{c_blue}{RGB}{226, 239, 252}
+\definecolor{c_purple}{RGB}{240, 230, 248}
+\definecolor{c_pink}{RGB}{252, 228, 232}
+\definecolor{c_border}{RGB}{80, 80, 80}
+\definecolor{c_dashblue}{RGB}{41, 107, 194}
+
+\begin{document}
+\begin{tikzpicture}[
+    >=stealth,
+    base/.style={draw=c_border, thick, rounded corners=4pt, align=center, inner sep=8pt},
+    box_green/.style={base, fill=c_green, text width=6.5cm},
+    box_white/.style={base, fill=white, text width=3.2cm},
+    box_yellow/.style={base, fill=c_yellow, text width=3.2cm, font=\small},
+    box_blue/.style={base, fill=c_blue, text width=4.5cm, font=\small},
+    box_purple/.style={base, fill=c_purple, text width=8.5cm},
+    box_pink/.style={base, fill=c_pink, text width=8.5cm},
+    arrow/.style={->, thick, draw=c_border},
+    line/.style={thick, draw=c_border}
+]
+
+% ==================== NIVEL 1 & 2: Origen y Generación ====================
+\node[box_green] (flame) {\textbf{Conjunto de datos} \\ \textbf{FLAME2-DT}};
+
+\node[box_green, below=0.8cm of flame] (gen) {\textbf{Generación de múltiples} \\ \textbf{conjuntos sintéticos} \\[4pt] \footnotesize Distintas configuraciones de modelos \\ generativos y ejecuciones};
+
+\draw[arrow] (flame) -- (gen);
+
+% ==================== NIVEL 3: Abstracción de Conjuntos N ====================
+\coordinate (split_gen) at ($(gen.south) + (0,-0.5)$);
+
+\node[box_white, below=1.2cm of gen] (set2) {Conjunto sintético 2};
+\node[box_white, left=0.5cm of set2] (set1) {Conjunto sintético 1};
+\node[font=\large, right=0.3cm of set2] (dots1) {\textbf{\dots}};
+\node[box_white, right=0.3cm of dots1] (setN) {Conjunto sintético N};
+
+% Distribución del flujo hacia los N conjuntos
+\draw[line] (gen.south) -- (split_gen);
+\draw[line] (set1.north |- split_gen) -- (setN.north |- split_gen);
+\draw[arrow] (set1.north |- split_gen) -- (set1.north);
+\draw[arrow] (set2.north |- split_gen) -- (set2.north);
+\draw[arrow] (setN.north |- split_gen) -- (setN.north);
+
+% Contenedor de la dimensionalidad de los datos
+\node[draw, dashed, thick, rounded corners, inner sep=10pt, fit=(set1) (setN)] (dash_sets) {};
+
+% ==================== NIVEL 4: Vías de Ejecución Paralelas ====================
+% Calculamos la bajada respetando estrictamente el eje X de 'gen' para mantener la simetría global
+\coordinate (split_eval) at ($(gen.south |- dash_sets.south) + (0,-1)$);
+
+% Posicionamiento paramétrico
+\node[box_yellow, below=2cm of dash_sets, xshift=-0.8cm] (task) {\textbf{Métricas orientadas} \\ \textbf{a la tarea} \\[4pt] \scriptsize SDQM, SADGE, OLIP};
+\node[box_yellow, left=0.5cm of task] (trad) {\textbf{Métricas tradicionales} \\[4pt] \scriptsize FID, MS-SSIM, LPIPS};
+\node[box_blue, right=0.5cm of task] (tstr) {\textbf{Protocolo TSTR} \\[4pt] \scriptsize Entrenamiento en sintético \\ Evaluación en real \\[4pt] mAP@50 / mAP@50:95};
+
+% Conexiones de alimentación forzando la salida desde el eje central (gen)
+\draw[line] (gen.south |- dash_sets.south) -- (split_eval);
+\draw[arrow] (split_eval) -| (trad.north);
+\draw[arrow] (split_eval) -| (task.north);
+\draw[arrow] (split_eval) -| (tstr.north);
+
+% Contenedor unificado de evaluación
+\node[draw=c_dashblue, dashed, thick, rounded corners, inner sep=14pt, fit=(trad) (task) (tstr)] (dash_eval) {};
+\node[fill=white, text=c_dashblue, font=\bfseries\small, align=center] at (dash_eval.north) {Caracterización y evaluación del conjunto};
+
+% ==================== NIVEL 5: Convergencia Estadística Final ====================
+\node[box_purple, below=2cm of dash_eval] (corr) {\textbf{Análisis de correlación} \\[4pt] \footnotesize Correlaciones entre métricas y desempeño (mAP) \\ Procedimientos para muestras dependientes};
+
+\node[box_pink, below=0.8cm of corr] (comp) {\textbf{Comparación entre métricas} \\[4pt] \footnotesize Comparación de capacidad predictiva \\ Contraste de la hipótesis de investigación};
+
+% Fusión de la sub-bifurcación de métricas de la izquierda
+\coordinate (merge_metrics) at ($(trad.south)!0.5!(task.south) + (0,-0.8)$);
+\draw[line] (trad.south) |- (merge_metrics);
+\draw[line] (task.south) |- (merge_metrics);
+
+% Línea de convergencia final ortogonal hacia el análisis estadístico
+\coordinate (final_line) at ($(corr.north) + (0,0.8)$);
+
+\draw[arrow] (merge_metrics) |- (final_line) -| ([xshift=-2cm]corr.north);
+\draw[arrow] (tstr.south) |- (final_line) -| ([xshift=2cm]corr.north);
+\draw[arrow] (corr) -- (comp);
+
+\end{tikzpicture}
+\end{document}

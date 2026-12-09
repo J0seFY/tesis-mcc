@@ -1,0 +1,13 @@
+numpy
+scipy
+Pillow
+PyYAML
+diffusers
+accelerate
+transformers
+huggingface_hub
+controlnet-aux
+ultralytics
+lpips
+pytorch-fid
+pytorch-msssim

@@ -1,0 +1,844 @@
+\documentclass[runningheads]{llncs}
+\usepackage[margin=3.8cm]{geometry}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{authblk}
+\usepackage{hyperref}
+\usepackage{cite}
+\usepackage{pgfgantt}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{comment}
+\usepackage{standalone}
+\usepackage{tikz}
+\usetikzlibrary{positioning, calc, babel, fit, arrows.meta, shapes.geometric} 
+\usepackage{booktabs}
+\usepackage{caption} 
+\usepackage[table]{xcolor}
+\usepackage{tabularx}
+\usepackage{array}
+
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+
+\definecolor{ganttblue}{RGB}{91,155,213}
+
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+
+% preambulos diagrama metodologia
+\usepackage[dvipsnames]{xcolor}
+\definecolor{c_green}{RGB}{218, 242, 230}
+\definecolor{c_yellow}{RGB}{253, 244, 213}
+\definecolor{c_blue}{RGB}{226, 239, 252}
+\definecolor{c_purple}{RGB}{240, 230, 248}
+\definecolor{c_pink}{RGB}{252, 228, 232}
+\definecolor{c_border}{RGB}{80, 80, 80}
+\definecolor{c_dashblue}{RGB}{41, 107, 194}
+
+%preambulos diagrama particion de datos
+\definecolor{slate}{HTML}{2F4F4F}
+\definecolor{mint}{HTML}{4A7C59}
+\definecolor{ochre}{HTML}{D97724}
+\definecolor{darkgray}{HTML}{333333}
+
+
+%preambulos diagrama estructura temporal
+\definecolor{mainblue}{HTML}{1F4E79}
+\definecolor{breakred}{HTML}{C00000}
+\definecolor{gridgray}{HTML}{E0E0E0}
+\definecolor{labelgray}{HTML}{595959}
+
+\begin{document}
+\title{Evaluación de la Utilidad de Los Datos Sintéticos en la Detección de Objetos con Límites
+Espaciales Ambiguos: Caso de Estudio en Detección de Humo}
+
+\titlerunning{Evaluación de la Utilidad de Los Datos Sintéticos}
+
+\author{José Fuentes Yáñez\inst{1} \and Carola Figueroa Flores\inst{2} \and Clemente Rubio Manzano \inst{3}}
+
+\institute{
+  \inst{1} Magíster en Ciencias de la Computación,\\
+  Universidad del Bío-Bío, Chillán, Chile\\
+  \email{jose.fuentes2101@ubiobio.cl} \and
+  \inst{2} Departamento de Ciencias de la Computación y Tecnologías de la Información,\\
+  Universidad del Bío-Bío, Chillán, Chile\\
+  \email{cfigueroa@ubiobio.cl} \and
+  \inst{3} Departamento de Sistemas de Información,\\
+  Universidad del Bío-Bío, Concepción, Chile\\
+  \email{clrubio@ubiobio.cl} 
+}
+
+\maketitle
+
+\begin{abstract}
+La disponibilidad de datos etiquetados constituye una limitación importante para el entrenamiento de detectores de objetos basados en aprendizaje profundo. En este contexto, los modelos generativos permiten producir datos sintéticos para complementar los conjuntos de entrenamiento; sin embargo, su evaluación continúa basándose principalmente en métricas de calidad visual, cuya capacidad para estimar la utilidad de estos datos ha sido cuestionada por estudios recientes. Esta investigación evalúa la utilidad de datos sintéticos destinados al entrenamiento de detectores de objetos con límites espaciales ambiguos, analizando la aplicabilidad de estrategias de evaluación orientadas a la tarea y de caracterización centrada en los objetos, y comparando su asociación con la utilidad respecto de métricas tradicionales de calidad visual. El estudio se centra en la detección de humo en imágenes aéreas como caso de estudio. Para ello, se generarán múltiples conjuntos de datos sintéticos mediante modelos generativos representativos, los cuales serán evaluados utilizando ambos tipos de métricas y posteriormente empleados para entrenar detectores YOLO bajo el protocolo \textit{Train on Synthetic, Test on Real} (TSTR). Se espera aportar evidencia sobre la aplicabilidad de estas estrategias de evaluación para estimar la utilidad de datos sintéticos destinados al entrenamiento de detectores de objetos con límites espaciales ambiguos.
+
+\keywords{Datos sintéticos \and Modelos generativos \and Modelos de difusión \and Redes generativas antagónicas \and Inteligencia artificial centrada en los datos \and Evaluación de calidad de imágenes \and Detección de objetos \and Detección de humo \and Visión por computador}
+\end{abstract}
+
+% ============================================================
+\section{Introducción}
+\label{sec:intro}
+
+\subsection{Contexto}
+
+Los incendios forestales representan una amenaza creciente debido a sus consecuencias ambientales, económicas y sociales. En este contexto, la detección temprana facilita una respuesta oportuna por parte de los organismos encargados de la gestión de emergencias.
+
+En los últimos años, el desarrollo de sistemas de visión por computador aplicados a imágenes aéreas ha adquirido un papel cada vez más relevante para apoyar esta tarea. El uso de vehículos aéreos no tripulados equipados con cámaras permite monitorear grandes extensiones de terreno y detectar de forma temprana indicios de incendios, como la presencia de humo, complementando los métodos tradicionales de vigilancia.  La Figura~\ref{fig:smoke_bbox} muestra un ejemplo de este tipo de imágenes, donde una columna de humo es representada mediante una caja delimitadora para su utilización en tareas de detección de objetos. Estos avances, junto con el desarrollo reciente de técnicas de aprendizaje profundo, han permitido obtener detectores de objetos con un desempeño cada vez mayor en aplicaciones de monitoreo ambiental y gestión de emergencias \cite{Mumuni_2024}.
+
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.75\linewidth]{imagenes/humo_bounding_box.png}
+    \caption{Ejemplo de una imagen aérea donde una columna de humo es representada mediante una caja delimitadora (\textit{bounding box}). Obtenido de Pesonen et al. \cite{Pesonen2025}.}
+    \label{fig:smoke_bbox}
+\end{figure}
+
+Sin embargo, el entrenamiento de detectores continúa enfrentando una limitación importante: la dependencia de grandes volúmenes de datos etiquetados \cite{Mumuni_2024}. En escenarios como la detección de humo mediante imágenes aéreas, la obtención de conjuntos de datos reales presenta múltiples dificultades operacionales, entre las que destacan la baja frecuencia de eventos relevantes \cite{drones10010029}, la alta variabilidad de las condiciones ambientales, los elevados costos asociados al despliegue de vehículos aéreos no tripulados \cite{ALBALUCHI2025104261} y la complejidad del proceso de anotación. Como consecuencia, diversos conjuntos de datos públicos presentan desbalance entre clases \cite{boroujeni2025fireandsmokedataset}, una cobertura limitada de contextos visuales y una escasa representación de condiciones desafiantes, tales como oclusiones parciales, fondos complejos o humo en etapas tempranas de dispersión. Esta falta de diversidad y volumen puede restringir la capacidad de generalización de los modelos entrenados exclusivamente con datos reales \cite{boroujeni2025fireandsmokedataset}.
+
+Para mitigar estas limitaciones, la generación de datos sintéticos ha emergido como una estrategia relevante dentro de la visión por computador \cite{Mumuni_2024}. Modelos generativos avanzados, como las Redes Generativas Antagónicas (GAN) \cite{goodfellow2014generative} y, más recientemente, los modelos de difusión \cite{ho2020denoising}, permiten generar imágenes con buena calidad visual y ampliar la diversidad de los conjuntos de entrenamiento mediante la simulación de condiciones poco frecuentes o difíciles de capturar. No obstante, la incorporación de datos sintéticos plantea un desafío adicional: determinar si las imágenes generadas resultan efectivamente útiles para tareas de aprendizaje automático. 
+
+\subsection{Motivación}
+
+A pesar de los avances alcanzados por los modelos generativos, la simple producción de imágenes sintéticas no garantiza su utilidad para el entrenamiento de modelos de aprendizaje profundo. Históricamente, la evaluación de estos datos se ha basado principalmente en su calidad visual o perceptual \cite{vasile2026generative}. Métricas tradicionales como \textit{Fréchet Inception Distance} (FID) \cite{fid2017}, \textit{Multi-Scale Structural Similarity Index} (MS-SSIM) \cite{msssim} y \textit{Learned Perceptual Image Patch Similarity} (LPIPS) \cite{lpips2018} permiten cuantificar la similitud entre imágenes reales y sintéticas desde una perspectiva estadística o perceptual. Sin embargo, estas métricas no fueron diseñadas para estimar el impacto que dichos datos tendrán sobre el desempeño de un detector de objetos.
+
+Esta limitación ha comenzado a recibir creciente atención en la literatura reciente. Estudios empíricos muestran que una elevada similitud visual no implica necesariamente una mejora en el rendimiento de los modelos entrenados con datos sintéticos \cite{vasile2026generative}. En particular, Vasile Marian et al. \cite{vasile2026generative} observaron que el comportamiento de FID no presenta una correlación consistente con el \textit{mean Average Precision} (mAP) obtenido por detectores de la familia YOLO \cite{yolo2015}, indicando que la similitud caracterizada mediante FID no equivale por sí sola a la utilidad de un conjunto de datos sintético.
+
+Como respuesta a esta limitación, investigaciones recientes han comenzado
+a desarrollar estrategias que incorporan información más directamente
+relacionada con la tarea objetivo. Algunas de ellas, como SDQM
+\cite{zenith2026sdqm} y SADGE \cite{bartkowiak2026sadge}, fueron
+propuestas explícitamente para aproximar la utilidad o transferibilidad
+de conjuntos de datos sintéticos a partir de propiedades observables
+antes de disponer del resultado final del entrenamiento y evaluación
+\textit{downstream}. Otras aproximaciones, como OLIP
+\cite{liang2025olip}, caracterizan propiedades más específicas de las
+imágenes sintéticas, en este caso el realismo centrado en los objetos,
+sin haber sido desarrolladas originalmente como predictores del
+desempeño de un detector. En conjunto, estos enfoques permiten estudiar
+si distintas caracterizaciones de los datos sintéticos se relacionan con
+su utilidad posterior para el entrenamiento de modelos.
+
+\subsection{Problema a resolver}
+
+Aunque algunas estrategias recientes han mostrado resultados prometedores para estimar la utilidad de datos sintéticos, la evidencia disponible proviene principalmente de escenarios donde los objetos presentan límites claramente definidos y pueden representarse de manera consistente mediante cajas delimitadoras. En este contexto, la correspondencia entre el objeto presente en la imagen y su anotación suele ser relativamente precisa, permitiendo entrenar y evaluar detectores bajo condiciones donde la incertidumbre asociada a la localización del objeto resulta limitada.
+
+Sin embargo, existen aplicaciones de visión por computador donde el fenómeno de interés presenta propiedades visuales que dificultan su delimitación mediante cajas delimitadoras. La Figura~\ref{fig:boundary_comparison} ilustra esta diferencia al comparar un objeto con contornos claramente definidos y una columna de humo. A diferencia de objetos con contornos bien definidos, fenómenos como el humo, el fuego o las fugas de gas pueden exhibir límites ambiguos, geometría variable, bajo contraste con el fondo y una extensión espacial difícil de determinar. Cheng et al. \cite{cheng2019smoke100k} señalan que la detección precisa de humo constituye un problema considerablemente más complejo que la detección convencional de objetos debido a la limitada información visual disponible en una única imagen. De forma similar, Yazdi et al. \cite{yazdi2022nemo} indican que las primeras columnas de humo suelen presentar baja visibilidad, reducido tamaño y gran distancia respecto a la cámara, dificultando tanto su detección como su anotación. En el caso del fuego, Liang y Zeng \cite{liang2024fshdetr} atribuyen las limitaciones de los detectores convencionales a la elevada variabilidad de forma, color y tamaño que caracteriza este fenómeno, mientras que Yan et al. \cite{yan2025mfbyolo} muestran que las fugas de gas presentan contornos irregulares e inestables que dificultan su localización mediante cajas delimitadoras.
+
+\begin{figure}[htbp]
+    \centering
+
+    \begin{subfigure}{0.47\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{imagenes/car_bounding_box_cut.png}
+        \caption{Objeto con límites claramente definidos.}
+        \label{fig:car_bbox}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.47\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{imagenes/smoke_bounding_box_comparation_cut.png}
+        \caption{humo con límites espaciales ambiguos.}
+        \label{fig:smoke_bbox_ambiguous}
+    \end{subfigure}
+
+    \caption{Comparación entre un objeto con contornos bien definidos y un fenómeno con límites espaciales ambiguos. Mientras la delimitación mediante una caja delimitadora es relativamente precisa en el automóvil, en el humo la transición gradual con el fondo introduce incertidumbre respecto a la extensión espacial del objeto. Adaptado de Pesonen et al. \cite{smoke_boundingbox}.}
+    \label{fig:boundary_comparison}
+
+\end{figure}
+
+Estas características no sólo incrementan la dificultad de la detección, sino que también introducen mayor incertidumbre durante el proceso de anotación. Murrugarra-Llerena et al. \cite{murrugarra2022boundingbox} muestran que pequeñas diferencias entre anotaciones pueden afectar significativamente la evaluación de detectores basados en cajas delimitadoras, especialmente cuando los objetos poseen límites difíciles de definir. De manera similar, Bharti et al. \cite{bharti2024ambiguousboundary} señalan que la incertidumbre en la localización aumenta cuando los contornos del objeto resultan indistintos, mientras que He et al. \cite{he2019boundingboxuncertainty} argumentan que incluso conjuntos de datos ampliamente utilizados contienen incertidumbre inherente en la localización de las cajas delimitadoras.
+
+En conjunto, estos antecedentes sugieren que la evaluación de datos sintéticos para tareas de detección podría presentar desafíos adicionales cuando el fenómeno de interés posee límites ambiguos y variabilidad visual. Sin embargo, la evidencia revisada para las estrategias consideradas proviene principalmente de dominios compuestos por entidades con una estructura espacial más definida, sin establecer si dichas estrategias conservan su capacidad para estimar la utilidad de datos sintéticos en escenarios donde la propia representación mediante cajas delimitadoras incorpora un mayor grado de incertidumbre.
+
+Dentro de este contexto, el humo constituye un caso de estudio particularmente representativo. Además de compartir las propiedades visuales anteriormente descritas \cite{wu2025mfgdiffusion,nguyen2024synfagnet}, su detección temprana posee una relevancia práctica en aplicaciones de monitoreo y prevención de incendios forestales. Por ello, esta investigación aborda el problema general de la evaluación de datos sintéticos para fenómenos con límites espaciales ambiguos, utilizando la detección de humo como caso de estudio para analizar la relación entre distintas estrategias de evaluación de los conjuntos sintéticos y su utilidad posterior para el entrenamiento de detectores de objetos.
+% ============================================================
+
+\begin{comment}
+\section{Conceptos Previos}
+
+Este capítulo presenta los conceptos fundamentales necesarios para comprender el problema abordado en esta investigación y contextualizar la revisión de la literatura presentada en el capítulo siguiente. En primer lugar, se introduce el paradigma de \textit{Data-Centric AI}, que propone centrar el proceso de desarrollo de sistemas de inteligencia artificial en la calidad y utilidad de los datos. Posteriormente, se describen los fundamentos de la detección de objetos y de los detectores de la familia YOLO, dado que constituyen la tarea objetivo utilizada en esta tesis. A continuación, se presentan los principios de la generación y evaluación de datos sintéticos, distinguiendo entre las métricas orientadas a la calidad visual y aquellas orientadas a la utilidad para una tarea específica. Finalmente, se describen las características de los fenómenos difusos, con énfasis en el humo, debido a que sus propiedades representan un desafío para la evaluación de datos sintéticos en este dominio.
+
+\subsection{Data-Centric AI}
+
+Tradicionalmente, el desarrollo de sistemas de inteligencia artificial ha seguido un enfoque conocido como \textit{Model-Centric AI}, en el cual el principal esfuerzo de investigación y desarrollo se concentra en el diseño de nuevas arquitecturas, algoritmos de entrenamiento y estrategias de optimización para mejorar el desempeño de los modelos. Bajo este paradigma, suele asumirse que el conjunto de datos utilizado para el entrenamiento permanece fijo, mientras que las mejoras en el rendimiento se obtienen principalmente mediante modificaciones en el modelo o en su proceso de aprendizaje \cite{ng2021datacentric}.
+
+En contraste, \textit{Data-Centric AI} propone complementar este enfoque desplazando parte del esfuerzo hacia el análisis, la construcción y el mejoramiento de los datos utilizados durante el desarrollo de sistemas de inteligencia artificial. Ambos paradigmas no son excluyentes; por el contrario, pueden considerarse enfoques complementarios, ya que el desempeño final de un sistema depende tanto de la calidad de los modelos como de la calidad de los datos empleados para entrenarlos \cite{ng2021datacentric,zha2023datacentricartificialintelligencesurvey,jakubik2024datacentricartificialintelligence}. La Figura~\ref{fig:datacentric} ilustra de forma conceptual la relación entre ambos paradigmas.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1\linewidth]{imagenes/data_centric_model_centric.png}
+    \caption{Comparación conceptual entre los paradigmas \textit{Model-Centric AI} y \textit{Data-Centric AI}. Mientras el primero concentra los esfuerzos de mejora en el desarrollo de modelos, el segundo enfatiza el análisis y mejoramiento de los datos utilizados para el entrenamiento. Ambos enfoques son complementarios y pueden combinarse durante el desarrollo de sistemas de inteligencia artificial. Adaptado y traducido de Jakubik et al. \cite{jakubik2024datacentricartificialintelligence}.}
+    \label{fig:datacentric}
+\end{figure}
+
+El cambio de enfoque propuesto por \textit{Data-Centric AI} resulta especialmente relevante cuando las arquitecturas empleadas presentan un desempeño consolidado y las mejoras adicionales derivadas de modificaciones al modelo son cada vez más limitadas. En estos escenarios, incrementar la calidad o la representatividad de los datos puede constituir una estrategia efectiva para mejorar el desempeño del sistema sin necesidad de modificar la arquitectura utilizada \cite{zha2023datacentricartificialintelligencesurvey,jakubik2024datacentricartificialintelligence}.
+
+Dentro de este paradigma, la noción de calidad de los datos trasciende la ausencia de errores o inconsistencias. Un conjunto de datos puede considerarse de mayor calidad cuando representa adecuadamente el fenómeno de interés y proporciona información útil para que un modelo aprenda la tarea objetivo. En consecuencia, la utilidad de los datos depende tanto de sus características intrínsecas como del problema específico para el cual serán utilizados.
+
+Una de las estrategias utilizadas para incrementar la disponibilidad y diversidad de los datos consiste en incorporar datos sintéticos generados mediante modelos computacionales\cite{amad2025improvinggenerationevaluationsynthetic,lu2025machinelearningsyntheticdata}. Estos datos pueden complementar conjuntos de datos reales en situaciones donde la adquisición o anotación resulta costosa, compleja o limitada. Sin embargo, su incorporación plantea una interrogante adicional: determinar en qué medida los datos sintéticos resultan útiles para el entrenamiento de modelos de aprendizaje automático.
+
+Esta investigación se enmarca dentro del paradigma de \textit{Data-Centric AI}, ya que su objetivo no consiste en desarrollar una nueva arquitectura para la detección de humo, sino en estudiar métodos para evaluar la utilidad de datos sintéticos destinados al entrenamiento de detectores de objetos. En particular, se analiza si las métricas orientadas a la tarea permiten estimar con mayor precisión dicha utilidad que las métricas tradicionales basadas en la calidad visual.
+\end{comment}
+
+
+\section{Trabajos Relacionados}
+\label{sec:trabajos_relacionados}
+
+La evaluación de conjuntos de datos sintéticos para el entrenamiento de detectores de objetos ha experimentado una transición desde métricas de similitud visual global hacia enfoques orientados al desempeño en la tarea objetivo \cite{sousa2024evaluating}. Esta sección revisa los avances recientes en la evaluación de datos sintéticos, los enfoques utilizados para evaluar la utilidad de datos sintéticos y los desafíos asociados a fenómenos con límites espaciales ambiguos, identificando las brechas que fundamentan esta investigación.
+
+\subsection{Limitaciones de las Métricas Generativas Globales}
+Tradicionalmente, la calidad de las imágenes sintéticas generadas mediante Redes Generativas Antagónicas (GANs)\cite{goodfellow2014generative} o Modelos de Difusión\cite{ho2020denoising} se ha evaluado utilizando métricas que cuantifican la distancia entre las distribuciones de características de imágenes reales y sintéticas. Métricas como FID\cite{fid2017}, MS-SSIM\cite{msssim} y LPIPS\cite{lpips2018} se utilizan ampliamente para caracterizar dimensiones complementarias de la similitud y calidad de las imágenes sintéticas.
+
+Sin embargo, evidencia empírica reciente sugiere que la similitud de características globales no garantiza la utilidad de los datos para tareas de visión computacional. Un estudio empírico enfocado en detectores de la familia YOLO \cite{yolo2015} sugiere que métricas generativas tradicionales como FID pueden presentar una correlación débil o inconsistente con el rendimiento final del detector, medido en mAP \cite{vasile2026generative}. Estos resultados sugieren que la relación entre la calidad visual estimada por FID y el desempeño en la tarea objetivo depende de factores como la complejidad del conjunto de datos y la estrategia de aumentación utilizada, lo que limita su capacidad para predecir la utilidad práctica de los datos sintéticos en detección de objetos.
+
+Esta limitación puede explicarse por la forma en que FID representa las imágenes antes de compararlas. Para ello, la métrica utiliza una red de clasificación preentrenada, típicamente Inception-v3\cite{szegedy2015inceptionv3}, que transforma cada imagen en un vector de características mediante una operación denominada \textit{Global Average Pooling}. Esta operación resume cada mapa de características en un único valor promedio, favoreciendo una representación global de la imagen y reduciendo la capacidad de capturar información espacial detallada asociada a la localización y extensión de objetos dentro de la escena \cite{fid2017,vasile2026generative}. En contraste, detectores de una etapa como YOLO basan sus predicciones en una cuadrícula espacial, donde deben estimar simultáneamente la ubicación y la categoría de cada objeto mediante la regresión de cajas delimitadoras. Como consecuencia, su desempeño depende en gran medida de patrones espaciales como la posición relativa, la escala, la densidad de instancias y las oclusiones entre objetos\cite{yolo2015}, información que no es representada explícitamente por métricas globales como FID \cite{vasile2026generative}. Esta diferencia permite comprender por qué dos conjuntos de imágenes pueden obtener valores similares de FID y, aun así, producir desempeños significativamente distintos al entrenar un detector de objetos \cite{vasile2026generative}.
+
+\subsection{Evaluación Orientada a Tarea y Métricas Indirectas}
+Para abordar las limitaciones de las métricas visuales tradicionales para caracterizar propiedades relacionadas con el rendimiento en tareas de visión computacional, la literatura reciente ha propuesto marcos de evaluación orientados a tarea y métricas indirectas. A diferencia de las métricas generativas convencionales, estas aproximaciones incorporan información relacionada con la tarea objetivo o con propiedades específicas de los objetos, en lugar de basarse únicamente en su similitud visual con los datos reales. Cuando su propósito es estimar la utilidad o transferibilidad, buscan aproximar en qué medida el conocimiento aprendido a partir de datos sintéticos puede generalizarse al dominio real, tomando como referencia evaluaciones como el protocolo \textit{Train on Synthetic, Test on Real} (TSTR), en el cual un modelo se entrena exclusivamente con datos sintéticos y posteriormente se evalúa utilizando datos reales \cite{TSTR}. Si esta capacidad de transferencia puede estimarse mediante una estrategia de menor costo, es posible comparar o seleccionar conjuntos de datos sintéticos sin incurrir en el elevado costo computacional de entrenar repetidamente el modelo objetivo hasta su convergencia.
+
+En esta línea, Song et al. \cite{song2025gcv} propusieron un marco de validación cruzada generalizada (\textit{Generalized Cross Validation}, GCV) para evaluar la utilidad de los datos sintéticos desde una perspectiva orientada a tarea. Su principal aporte consiste en distinguir entre la \textit{calidad de simulación}, que refleja el grado de similitud entre los datos sintéticos y reales, y la \textit{calidad de transferencia}, que mide la capacidad de un modelo entrenado con datos sintéticos para generalizar al dominio real. Esta separación permite analizar de forma independiente la fidelidad visual de los datos y su impacto sobre el desempeño del modelo, evidenciando que ambos aspectos no necesariamente presentan una relación directa.
+
+Mientras GCV proporciona un marco general para analizar la utilidad de los datos sintéticos, trabajos más recientes han propuesto estrategias
+específicas para caracterizar conjuntos sintéticos y aproximar su
+relación con el desempeño \textit{downstream}. Estas estrategias no son
+homogéneas en su propósito ni en la información que utilizan, por lo que
+resulta necesario distinguir qué propiedad evalúa cada una.
+
+En este contexto, Zenith et al. \cite{zenith2026sdqm} introdujeron
+\textit{Synthetic Data Quality Metric} (SDQM), una estrategia diseñada
+específicamente para evaluar conjuntos de datos sintéticos destinados a
+detección de objetos. SDQM integra múltiples submétricas relacionadas
+con cobertura, similitud entre dominios, intensidad de píxeles,
+distribución espacial, etiquetas y geometría de cajas delimitadoras.
+Además, incorpora una extensión de $\mathcal{V}$-information orientada a
+detección, cuyo cálculo incluye un ajuste parcial de un modelo YOLO11n
+sobre los datos sintéticos. Las submétricas son posteriormente
+integradas mediante un modelo de regresión \textit{Random Forest}
+entrenado por los autores utilizando mAP@50 como variable objetivo
+\cite{zenith2026sdqm}. Por tanto, SDQM constituye una estimación temprana
+de utilidad que reduce el costo respecto de un entrenamiento TSTR
+completo, pero no corresponde a una estrategia estrictamente libre de
+entrenamiento.
+
+Bartkowiak et al. \cite{bartkowiak2026sadge} propusieron SADGE
+(\textit{Structure and Appearance Domain Gap Estimation}) para estimar la
+transferibilidad de conjuntos sintéticos hacia un dominio real. El
+método descompone la comparación en una componente de apariencia,
+obtenida a partir de representaciones visuales preentrenadas, y una
+componente geométrica, basada en correspondencias locales verificadas
+mediante restricciones geométricas. Cuando existen pares
+real--sintético conocidos, SADGE contempla explícitamente una comparación
+alineada entre cada imagen real y su contraparte sintética. Ambas
+componentes se agregan a nivel de conjunto y posteriormente se combinan
+mediante una función bilineal calibrada por los autores respecto del
+desempeño \textit{downstream} \cite{bartkowiak2026sadge}.
+
+Una aproximación diferente es OLIP, propuesta por Liang et al.
+\cite{liang2025olip}. A diferencia de SDQM y SADGE, OLIP no fue
+desarrollado para predecir directamente el desempeño de un modelo
+entrenado con datos sintéticos. Su objetivo corresponde a estimar
+\textit{object-centric realism}, distinguiendo el realismo asociado a la
+forma y estructura del objeto, su textura y apariencia, y una evaluación
+conjunta de ambas dimensiones. Para ello, utiliza información de la
+imagen completa, un recorte del objeto y su categoría como entrada a un
+modelo multimodal especializado \cite{liang2025olip}. En consecuencia,
+su inclusión resulta complementaria: permite estudiar si una medida de
+realismo centrada en el objeto presenta asociación con la utilidad TSTR,
+sin asumir previamente que dicha relación exista.
+
+En conjunto, SDQM, SADGE y OLIP representan estrategias diferentes para
+caracterizar propiedades potencialmente relacionadas con la utilidad de
+datos sintéticos. SDQM aproxima directamente desempeño en detección;
+SADGE estima transferibilidad a partir de apariencia y estructura; y
+OLIP cuantifica realismo centrado en objetos. Esta heterogeneidad resulta
+pertinente para la presente investigación, cuyo propósito no es asumir
+que una determinada estrategia sea superior, sino evaluar empíricamente
+en qué medida las medidas obtenidas por cada una se relacionan con la
+utilidad observada posteriormente mediante TSTR.
+
+\subsection{Síntesis y Evaluación de Fenómenos con Límites Espaciales Ambiguos}
+Aunque los enfoques descritos anteriormente representan avances importantes para estimar la utilidad de datos sintéticos, la evidencia disponible proviene principalmente de escenarios donde los objetos presentan una delimitación espacial relativamente estable. En contraste, existen aplicaciones donde el fenómeno de interés presenta transiciones graduales con el fondo, variabilidad significativa en su extensión visual o ausencia de un límite claramente observable, dificultando su representación mediante cajas delimitadoras. En consecuencia, la literatura enfocada en estos escenarios se ha concentrado principalmente en desarrollar métodos capaces de sintetizar sus características visuales, sin abordar directamente la relación entre evaluaciones realizadas antes
+del entrenamiento y la utilidad posterior de los datos generados.
+
+En este contexto, trabajos como \textit{MFGDiffusion} \cite{wu2025mfgdiffusion} utilizan modelos de difusión guiados por máscaras para la generación de humo, mientras que propuestas como \textit{FLAME Diffuser} \cite{wang2024flame} exploran marcos de trabajo libres de entrenamiento basados en ruido de Perlin, una técnica de generación procedimental que produce patrones continuos y espacialmente coherentes\cite{perlin1985image}, adecuados para sintetizar variaciones naturales propias de fenómenos como el fuego. En el ámbito de las redes generativas antagónicas, arquitecturas como \textit{SynFAGnet} \cite{nguyen2024synfagnet} han sido propuestas para la síntesis de fuego. Aunque estos trabajos reportan mejoras en el desempeño de detectores, medido mediante mAP, al incorporar datos sintéticos durante el entrenamiento, sus protocolos de evaluación previos al entrenamiento suelen emplear métricas globales como FID, MS-SSIM, LPIPS o CLIP Score \cite{hessel2022clipscorere}, las cuales cuantifican principalmente la similitud visual entre imágenes, pero no evalúan directamente la utilidad de los datos sintéticos para el entrenamiento de detectores cuando la representación del objeto mediante cajas delimitadoras presenta mayores niveles de incertidumbre.
+
+\subsection{Brecha en la Literatura}
+
+La literatura revisada ha evolucionado siguiendo distintas líneas complementarias. Por un lado, se han desarrollado métricas orientadas a estimar la utilidad de datos sintéticos para tareas específicas de visión por computador, como SDQM \cite{zenith2026sdqm} y SADGE \cite{bartkowiak2026sadge}. Paralelamente, han surgido métodos que caracterizan propiedades más específicas de la imágenes generadas, como el realismo centrado en objetos evaluado por OLIP \cite{liang2025olip}. Sin embargo, la evidencia disponible para estas aproximaciones proviene principalmente de dominios donde las entidades evaluadas poseen una estructura espacial más definida que la presentada por fenómenos como el humo.
+
+Esta condición no necesariamente se mantiene en aplicaciones donde el fenómeno de interés presenta límites espaciales ambiguos, transiciones graduales con el fondo o variabilidad significativa en su extensión visual. En estos escenarios, la definición de una caja delimitadora puede incorporar un mayor grado de incertidumbre, afectando tanto el proceso de anotación como la evaluación del desempeño del detector \cite{murrugarra2022boundingbox,bharti2024ambiguousboundary,he2019boundingboxuncertainty}. No obstante, no está suficientemente establecido si las estrategias de evaluación utilizadas para caracterizar conjuntos de datos sintéticos mantienen su capacidad para estimar la utilidad cuando la representación espacial del objeto presenta este tipo de incertidumbre.
+
+Por otro lado, los trabajos enfocados en la síntesis de fenómenos con límites espaciales ambiguos, como humo y fuego, se han concentrado principalmente en el desarrollo de modelos generativos capaces de reproducir sus características visuales. Estos estudios suelen evaluar los datos sintéticos mediante métricas perceptuales tradicionales como FID, MS-SSIM y LPIPS, o mediante la mejora obtenida en el desempeño del detector tras incorporar los datos generados durante el entrenamiento. Sin embargo, estas evaluaciones no permiten determinar si las métricas utilizadas antes del entrenamiento presentan una asociación consistente con la utilidad efectiva de los datos sintéticos.
+
+En conjunto, estas observaciones evidencian una oportunidad de investigación relacionada con la evaluación de datos sintéticos en escenarios donde la incertidumbre asociada a la delimitación espacial del objeto constituye un factor relevante. En particular, resulta necesario analizar si  distintas estrategias de caracterización y evaluación de conjuntos sintéticos conservan una asociación útil con el desempeño de los detectores cuando la representación del fenómeno presenta este tipo de incertidumbre. Esta investigación aborda esta problemática utilizando la detección de humo como caso de estudio.
+
+\section{Pregunta de Investigación e Hipótesis}
+\label{sec:pregunta_hipotesis}
+
+\subsection{Pregunta de Investigación}
+
+¿Las estrategias de evaluación utilizadas para estimar la utilidad de conjuntos de datos sintéticos en detección de objetos son aplicables cuando el fenómeno de interés presenta límites espaciales ambiguos, utilizando la detección de humo en imágenes aéreas como caso de estudio?
+
+A partir de esta pregunta principal, se plantean las siguientes subpreguntas de investigación:
+
+\begin{enumerate}
+    \item ¿Qué grado de asociación presentan las medidas obtenidas mediante métricas tradicionales y estrategias orientadas a la tarea con la utilidad de los conjuntos sintéticos, medida mediante el desempeño TSTR sobre datos reales?
+
+    \item ¿Qué métricas individuales presentan evidencia suficiente de aplicabilidad para estimar la utilidad de los conjuntos sintéticos en el caso de estudio considerado?
+
+    \item ¿Existen diferencias en la asociación con la utilidad TSTR entre las métricas individuales orientadas a la tarea y las métricas tradicionales de calidad visual consideradas?
+\end{enumerate}
+
+\subsection{Hipótesis}
+
+Al menos una de las estrategias de evaluación consideradas presentará capacidad para estimar la utilidad de los conjuntos de datos sintéticos destinados al entrenamiento de detectores de objetos cuando el fenómeno de interés presenta límites espaciales ambiguos, evidenciada mediante una asociación de magnitud relevante con el desempeño obtenido bajo el protocolo \textit{Train on Synthetic, Test on Real} (TSTR) y respaldada por los criterios estadísticos predefinidos.
+
+% ============================================================
+\section{Objetivos}
+\label{sec:objetivos}
+
+\subsection{Objetivo General}
+Evaluar la aplicabilidad de estrategias de evaluación para estimar la utilidad de conjuntos de datos sintéticos destinados al entrenamiento de detectores de objetos cuando el fenómeno de interés presenta límites espaciales ambiguos, utilizando la detección de humo en imágenes aéreas como caso de estudio.
+
+\subsection{Objetivos Específicos}
+
+\begin{enumerate}
+    \item \textbf{OE1:} Generar conjuntos de datos sintéticos de humo mediante modelos representativos de las familias de redes generativas antagónicas y modelos de difusión, a partir de la edición de imágenes reales.
+
+    \item \textbf{OE2:} Caracterizar los conjuntos de datos sintéticos mediante métricas tradicionales de calidad visual y estrategias orientadas a la tarea, obteniendo para cada conjunto medidas previas al entrenamiento que posteriormente serán contrastadas con su utilidad observada mediante TSTR.
+
+    \item \textbf{OE3:} Cuantificar la utilidad de los distintos conjuntos de datos sintéticos mediante el desempeño de detectores YOLO entrenados bajo un protocolo \textit{Train on Synthetic, Test on Real} (TSTR)\cite{TSTR}.
+
+    \item \textbf{OE4:} Analizar la asociación entre las medidas obtenidas mediante las métricas y la utilidad observada mediante TSTR, considerando la estructura jerárquica del diseño experimental y comparando las asociaciones presentadas por las métricas tradicionales y orientadas a la tarea.
+\end{enumerate}
+% ============================================================
+
+% ============================================================
+
+\section{Metodología}
+
+\subsection{Diseño de la investigación}
+El presente trabajo corresponde a una investigación de carácter cuantitativo cuyo propósito es evaluar la aplicabilidad de estrategias de evaluación para estimar la utilidad de conjuntos de datos sintéticos destinados al entrenamiento de detectores de objetos cuando el fenómeno de interés presenta límites espaciales ambiguos. Para ello, cada conjunto sintético será caracterizado mediante distintas estrategias de
+evaluación antes del entrenamiento, analizando posteriormente su asociación con el desempeño alcanzado por un detector entrenado exclusivamente con datos sintéticos.
+
+A diferencia de investigaciones orientadas al desarrollo de nuevos modelos generativos o arquitecturas de detección, el interés de esta investigación se centra en la evaluación de los conjuntos de datos sintéticos. En consecuencia, los modelos generativos se emplean como herramientas para producir diferentes escenarios experimentales y no constituyen el objeto principal de estudio.
+
+El flujo experimental, resumido en la Figura~\ref{fig:diagrama_metodologia}, parte del conjunto de datos FLAME2-DT, utilizado como caso de estudio de esta investigación, para la generación de múltiples conjuntos sintéticos utilizando diferentes configuraciones de dos familias generativas. Antes del experimento definitivo se realizará una etapa piloto destinada a verificar la factibilidad y estabilidad del protocolo y a fijar los parámetros operativos necesarios.
+
+El experimento definitivo considerará 14 configuraciones, con tres semillas por configuración, dando origen a 42 conjuntos sintéticos. Cada conjunto constituye una unidad experimental, dado que tanto las métricas como el desempeño del detector se calculan a nivel de conjunto y no sobre imágenes individuales. Estas unidades presentan una estructura jerárquica definida por familia generativa, configuración y semilla, por lo que no se consideran estadísticamente independientes. Además, antes de su evaluación se verificará la consistencia entre las imágenes generadas y las anotaciones heredadas.
+
+Cada conjunto será evaluado mediante métricas tradicionales de calidad visual y estrategias orientadas a la tarea. Posteriormente, se utilizará para entrenar un detector bajo el protocolo \textit{Train on Synthetic, Test on Real} (TSTR) \cite{TSTR}, obteniendo su desempeño sobre datos reales previamente reservados (mAP@50 y mAP@50:95). Finalmente, se analizará la asociación entre las medidas obtenidas mediante las estrategias de evaluación y el desempeño TSTR, considerando la estructura jerárquica del diseño experimental, con el propósito de evaluar la aplicabilidad de las estrategias consideradas en el caso de estudio.
+
+\begin{figure}[htbp]
+    \centering
+    % \textwidth fuerza al diagrama a no superar el ancho del texto
+    \resizebox{\textwidth}{!}{
+        \input{diagramas/diagrama_metodologia}
+    }
+    \caption{Diseño experimental propuesto para evaluar la aplicabilidad de estrategias de evaluación de datos sintéticos mediante el caso de estudio de detección de humo.}
+    \label{fig:diagrama_metodologia}
+\end{figure}
+
+\subsection{Conjunto de datos}
+
+La evaluación experimental se realizará utilizando el conjunto de datos FLAME2-DT \cite{FLAME2DT}, compuesto por 1280 imágenes RGB de resolución 640$\times$512 píxeles correspondientes a fotogramas extraídos de cinco secuencias de video (enumeradas del 3 al 7) capturadas mediante vehículos aéreos no tripulados. Las imágenes se encuentran anotadas mediante cajas delimitadoras para las clases fuego y humo, lo que permite su utilización en tareas de detección de objetos. Este conjunto fue seleccionado debido a que constituye un caso de estudio representativo de fenómenos con límites espaciales ambiguos en imágenes aéreas y proporciona anotaciones compatibles con el entrenamiento de detectores de objetos basados en YOLO, la Figura~\ref{fig:flame2dt_examples} presenta algunos ejemplos de las imágenes que componen el conjunto de datos. Asimismo, la edición mantiene una correspondencia uno a uno entre cada imagen real y su versión sintética, permitiendo reutilizar las anotaciones originales como referencia inicial. Su validez posterior a la transformación será verificada mediante el protocolo de consistencia imagen-anotación.
+
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.6\linewidth]{imagenes/mosaic_no_bboxes.jpg}
+    \caption{Ejemplos de imágenes del conjunto de datos FLAME2-DT. Se observan diferentes escenarios de detección de humo en imágenes aéreas, incluyendo variaciones en la extensión del humo, la distancia a la cámara y la complejidad del fondo. Mosaico elaborado por el autor a partir de imágenes del conjunto de datos FLAME2-DT\cite{FLAME2DT}.}
+    \label{fig:flame2dt_examples}
+\end{figure}
+
+\subsubsection{Partición del conjunto de datos}
+
+FLAME2-DT proporciona una partición oficial compuesta por un conjunto de entrenamiento y otro de validación en una proporción de 80\% y 20\%, respectivamente \cite{FLAME2DT}. Sin embargo, en dicha partición las imágenes pertenecientes a una misma secuencia de video se encuentran distribuidas entre ambos subconjuntos. Dado que las secuencias están constituidas mayoritariamente por fotogramas consecutivos, la partición oficial puede asignar imágenes temporalmente adyacentes de una misma secuencia a distintos subconjuntos. En consecuencia, durante la validación el detector puede evaluarse sobre imágenes con alta correlación espacio-temporal respecto a las empleadas durante el entrenamiento, favoreciendo estimaciones de desempeño más optimistas que las obtenidas sobre secuencias completamente independientes.
+
+Esta característica resulta especialmente relevante, ya que diversos trabajos han señalado que, en conjuntos de datos derivados de secuencias de video, distribuir imágenes de una misma secuencia entre distintas particiones puede producir estimaciones optimistas del desempeño debido a la dependencia espacio-temporal existente entre imágenes consecutivas \cite{Gemert2009,Figueiredo2024}. Por esta razón, varios estudios recomiendan utilizar la secuencia completa como unidad de partición, preservando la independencia entre los subconjuntos de entrenamiento, validación y prueba \cite{UTUAV,UAVid}.
+
+En consecuencia, para esta investigación se definió una nueva partición utilizando las secuencias de video como unidad de división. Las secuencias 3, 4 y 5 conforman el conjunto de entrenamiento, mientras que las secuencias 6 y 7 se destinan a validación y prueba, respectivamente. La distribución utilizada durante el desarrollo experimental se resume en la Tabla \ref{tab:dataset_split}.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Partición del conjunto de datos utilizada en esta investigación.}
+    \label{tab:dataset_split}
+    \begin{tabular}{l c c c}
+        \toprule
+        \textbf{Partición} & \textbf{Secuencias} & \textbf{Fotogramas} & \textbf{Porcentaje} \\
+        \midrule
+        Entrenamiento & 3, 4 y 5 & 841 & 65,7\% \\
+        Validación    & 6         & 191 & 14,9\% \\
+        Prueba        & 7         & 248 & 19,4\% \\
+        \midrule
+        \multicolumn{2}{r}{\textbf{Total}} & \textbf{1280} & \textbf{100\%} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Aunque la distribución obtenida difiere de la proporción aproximada de 70\%, 15\% y 15\% recomendada en la documentación oficial de Ultralytics para el entrenamiento de modelos YOLO \cite{UltralyticsSplit}, dicha diferencia responde a la necesidad de preservar la independencia entre secuencias completas, criterio que la literatura considera prioritario cuando los datos presentan dependencia temporal \cite{Figueiredo2024,Gemert2009}.
+
+Finalmente, el conjunto de entrenamiento se utilizará exclusivamente como referencia para la generación de los conjuntos de datos sintéticos. Cada conjunto sintético conservará el mismo número de imágenes que el conjunto de entrenamiento original, de manera que el tamaño del conjunto permanezca constante entre las distintas configuraciones evaluadas.
+
+\subsection{Generación de conjuntos de datos sintéticos}
+\subsubsection{Estrategia de generación}
+Esta etapa tiene como propósito generar múltiples conjuntos de datos sintéticos que permitan evaluar posteriormente su utilidad para el entrenamiento de detectores de objetos bajo el protocolo \textit{Train on Synthetic, Test on Real} (TSTR). Para ello, los
+conjuntos serán caracterizados mediante las métricas consideradas en esta investigación y sus resultados se contrastarán posteriormente con el desempeño alcanzado por los detectores entrenados sobre cada uno de ellos. En consecuencia, el objetivo de la generación no consiste en optimizar los modelos generativos, sino en producir conjuntos sintéticos con características suficientemente diferenciadas para estudiar dicha relación.
+
+Con este propósito, la generación se realizará mediante la edición de imágenes reales pertenecientes al subconjunto de entrenamiento de FLAME2-DT, en lugar de sintetizar escenas completamente desde cero. Esta estrategia mantiene cada imagen real como punto de partida de la transformación y permite conservar una correspondencia conocida entre la imagen original y su versión sintética. Cada imagen generada mantendrá la misma resolución y sistema de coordenadas que su imagen de origen, lo que permite reutilizar sus anotaciones como referencia inicial.
+
+Sin embargo, esta correspondencia no implica que las anotaciones se mantengan automáticamente válidas después de la transformación. Esto se debe a que los modelos generativos pueden modificar la presencia, localización o extensión visual del humo. Por esta razón, la reutilización de las cajas delimitadoras estará condicionada al protocolo de consistencia imagen-anotación descrito posteriormente. 
+
+\subsubsection{Modelos generativos considerados}
+
+La literatura reciente identifica a las redes generativas antagónicas (\textit{Generative Adversarial Networks}, GAN) y los modelos de difusión entre los principales paradigmas empleados para la generación y edición de imágenes sintéticas en aplicaciones de visión por
+computador \cite{rashmi2025gansdiffusion,jimaging11080252}. Mientras las GAN han consolidado su uso en tareas de aumento y generación de datos sintéticos\cite{MatRaffei2025}, los modelos de difusión representan un avance que ha ampliado las capacidades de síntesis y manipulación de imágenes mediante procesos de generación condicionada \cite{Alimisis2025}.
+
+Considerando este contexto, la investigación incorpora un representante de cada familia con el propósito de producir conjuntos sintéticos mediante mecanismos de transformación diferentes. Esta decisión busca evitar que el análisis posterior de las estrategias de evaluación dependa exclusivamente de una única forma de generación y aumentar la variabilidad entre las unidades experimentales. Por tanto, la incorporación de ambas familias tiene una finalidad metodológica y no pretende establecer cuál modelo generativo presenta un mejor desempeño.
+
+Como representante de las arquitecturas basadas en GAN se utilizará CycleGAN \cite{zhu2020cyclegan}. De acuerdo con la literatura, esta arquitectura constituye una de las propuestas más ampliamente adoptada para tareas de traducción entre dominios y edición de imágenes\cite{Kaushik2023}, debido a que permite aprender transformaciones entre dominios no pareados mediante la incorporación de una restricción de consistencia cíclica, evitando la necesidad de disponer de imágenes correspondientes entre ambos dominios. Esta característica resulta especialmente adecuada para el presente trabajo, ya que la generación de los datos sintéticos se realiza a partir de imágenes reales pertenecientes al subconjunto de entrenamiento de FLAME2-DT. En este contexto, CycleGAN permite modificar la apariencia de las imágenes manteniendo como referencia la estructura general de la escena, sin asumir que las anotaciones originales permanezcan válidas después de la transformación.
+
+Como representante de los modelos de difusión se empleará Stable Diffusion junto con ControlNet \cite{rombach2022stablediffusion,zhang2023controlnet}. Las revisiones recientes señalan que los modelos de difusión se han consolidado como una de las principales alternativas a las GAN para la generación de imágenes de alta fidelidad, destacando por su estabilidad durante el entrenamiento, su capacidad para modelar distribuciones complejas y su flexibilidad para realizar tareas de edición y manipulación semántica de imágenes \cite{Alimisis2025}. En particular, la incorporación de ControlNet permite condicionar el proceso de generación utilizando información estructural proveniente de la imagen de entrada, proporcionando mayor control espacial durante la edición. Este condicionamiento no implica que las regiones de humo ni sus anotaciones se preserven automáticamente después de la transformación.
+
+\subsubsection{Construcción de los conjuntos sintéticos}
+
+El diseño considera seis configuraciones de CycleGAN y ocho de Stable
+Diffusion con ControlNet, cada una ejecutada con tres semillas. De esta
+forma se obtendrán 18 y 24 conjuntos sintéticos, respectivamente, para un
+total de 42 unidades experimentales. Todos los conjuntos contendrán las
+841 imágenes correspondientes al subconjunto real de entrenamiento, de
+modo que su tamaño permanezca constante entre configuraciones.
+
+
+\paragraph{Configuraciones de CycleGAN}
+
+CycleGAN se entrenará utilizando una configuración basada en el modelo
+original y su implementación oficial
+\cite{zhu2020cyclegan,CycleGANOfficialImplementation}: generador
+ResNet-9, discriminador PatchGAN, pérdida LSGAN, optimizador Adam con
+\(lr=2\times10^{-4}\), \(\beta_1=0.5\), tamaño de lote igual a uno y
+200 épocas, divididas en 100 épocas con tasa de aprendizaje constante y
+100 con decaimiento lineal. El entrenamiento utilizará crops aleatorios
+de \(256\times256\) y \textit{flip} horizontal, mientras que la
+generación final se realizará sobre las imágenes completas de
+\(640\times512\), sin crops, \textit{flips} ni otras transformaciones
+geométricas de preprocesamiento. Las cajas delimitadoras no participan
+en el entrenamiento.
+
+Para construir los dominios de traducción se utilizará el contraste RMS
+calculado sobre la luminancia de cada imagen,
+
+\[
+C_i =
+\sqrt{
+\frac{1}{P}
+\sum_{p=1}^{P}
+\left(Y_{ip}-\overline{Y}_i\right)^2
+}.
+\]
+
+Los cuantiles \(Q_{33}\) y \(Q_{67}\) se calcularán separadamente para
+cada secuencia de entrenamiento (3, 4 y 5), definiendo grupos de menor
+(\(L_s\)), intermedio (\(M_s\)) y mayor contraste (\(H_s\)). Esta
+partición constituye una decisión operativa del estudio y no representa
+niveles de calidad de imagen. Posteriormente, los grupos homólogos de las
+tres secuencias se unirán para obtener los dominios globales
+\(L=L_3\cup L_4\cup L_5\), \(M=M_3\cup M_4\cup M_5\) y
+\(H=H_3\cup H_4\cup H_5\).
+
+A partir de estos dominios se establecerán dos problemas de traducción
+no pareada:
+
+\[
+A_{\mathrm{low}}=M\cup H \rightarrow B_{\mathrm{low}}=L,
+\qquad
+A_{\mathrm{high}}=L\cup M \rightarrow B_{\mathrm{high}}=H.
+\]
+
+Para cada dominio objetivo se evaluarán tres condiciones de
+regularización, utilizando
+\(\lambda_A=\lambda_B=\lambda_{\mathrm{cyc}}\). La condición
+\(\lambda_{\mathrm{cyc}}=10\) y
+\(\texttt{lambda\_identity}=0.5\) se adopta como referencia basada en la
+implementación oficial, mientras que \(5/0\) y \(20/1.0\) corresponden
+a condiciones experimentales definidas para este estudio
+\cite{CycleGANOfficialImplementation}. Las seis configuraciones se
+resumen en la Tabla~\ref{tab:cyclegan_configuraciones}.
+
+\begin{table}[ht]
+\centering
+\caption{Configuraciones experimentales de CycleGAN.}
+\label{tab:cyclegan_configuraciones}
+\begin{tabular}{c l c c}
+\hline
+\textbf{ID} & \textbf{Dominio objetivo} &
+\(\boldsymbol{\lambda_{\mathrm{cyc}}}\) &
+\textbf{\texttt{lambda\_identity}} \\
+\hline
+CG-1 & Menor contraste & 5  & 0.0 \\
+CG-2 & Menor contraste & 10 & 0.5 \\
+CG-3 & Menor contraste & 20 & 1.0 \\
+CG-4 & Mayor contraste & 5  & 0.0 \\
+CG-5 & Mayor contraste & 10 & 0.5 \\
+CG-6 & Mayor contraste & 20 & 1.0 \\
+\hline
+\end{tabular}
+\end{table}
+
+Estas condiciones buscan introducir diferentes grados de regularización,
+sin asumir que produzcan un continuo efectivo de intensidad; su
+diferenciación se verificará durante el piloto. Cada configuración se
+entrenará de manera independiente con tres semillas y se utilizará el
+checkpoint final de la época 200. Posteriormente, el generador se
+aplicará sobre las 841 imágenes originales de entrenamiento,
+independientemente del grupo de contraste utilizado para construir los
+dominios.
+
+
+\paragraph{Configuraciones de Stable Diffusion con ControlNet}
+
+La segunda estrategia empleará Stable Diffusion v1.5 mediante una
+pipeline \textit{image-to-image} con ControlNet. Se utilizarán dos formas
+de condicionamiento espacial disponibles en ControlNet 1.1
+\cite{ControlNetV11}: SoftEdge, con el checkpoint
+\texttt{lllyasviel/control\_v11p\_sd15\_softedge} y PIDI como
+preprocesador, y Depth, con el checkpoint
+\texttt{lllyasviel/control\_v11f1p\_sd15\_depth} y MiDaS. La inclusión
+de ambos controles busca producir condiciones estructurales diferentes,
+sin asumir que alguno resulte más adecuado para preservar la
+representación espacial del humo.
+
+Además del tipo de control se variarán \texttt{strength}, que regula el
+grado de modificación respecto de la imagen inicial, y
+\texttt{controlnet\_conditioning\_scale}, que controla la influencia de
+ControlNet durante la generación
+\cite{HuggingFaceDiffusersControlNet}. Se utilizarán
+\(\texttt{strength}\in\{0.35,0.65\}\) y
+\(\texttt{controlnet\_conditioning\_scale}\in\{0.7,1.2\}\). Estos
+niveles corresponden a decisiones experimentales del estudio, dando
+lugar a las ocho configuraciones de la
+Tabla~\ref{tab:sd_controlnet_configuraciones}.
+
+\begin{table}[ht]
+\centering
+\caption{Configuraciones experimentales de Stable Diffusion con ControlNet.}
+\label{tab:sd_controlnet_configuraciones}
+\begin{tabular}{c l c c}
+\hline
+\textbf{ID} & \textbf{Control} &
+\textbf{\texttt{strength}} &
+\textbf{\texttt{conditioning\_scale}} \\
+\hline
+SD-1 & SoftEdge & 0.35 & 1.2 \\
+SD-2 & SoftEdge & 0.35 & 0.7 \\
+SD-3 & SoftEdge & 0.65 & 1.2 \\
+SD-4 & SoftEdge & 0.65 & 0.7 \\
+SD-5 & Depth    & 0.35 & 1.2 \\
+SD-6 & Depth    & 0.35 & 0.7 \\
+SD-7 & Depth    & 0.65 & 1.2 \\
+SD-8 & Depth    & 0.65 & 0.7 \\
+\hline
+\end{tabular}
+\end{table}
+
+Los restantes parámetros se mantendrán constantes:
+\texttt{num\_inference\_steps}=50, scheduler DDIM
+\cite{song2021ddim}, \texttt{guidance\_scale}=7.5,
+\texttt{control\_guidance\_start}=0.0,
+\texttt{control\_guidance\_end}=1.0 y
+\texttt{guess\_mode=False}. También se mantendrán fijos el prompt y el
+\textit{negative prompt},%
+\footnote{Prompt: \texttt{realistic aerial drone photograph of a natural
+outdoor landscape, natural lighting, photorealistic}. Negative prompt:
+\texttt{cartoon, illustration, painting, CGI, text, watermark, distorted
+image}.}
+y la salida conservará la resolución original de \(640\times512\), sin
+crops, \textit{flips} ni otras transformaciones geométricas explícitas
+de preprocesamiento.
+
+Cada una de las ocho configuraciones se ejecutará con tres semillas de
+dataset, obteniéndose 24 conjuntos sintéticos. La semilla utilizada para
+cada imagen se derivará determinísticamente de la semilla del conjunto y
+su \texttt{image\_id}, permitiendo reproducir individualmente las
+imágenes generadas. Asimismo, se registrarán las configuraciones,
+semillas, revisiones de los checkpoints y versiones de software
+necesarias para reproducir el procedimiento.
+
+
+\paragraph{Etapa piloto}
+
+Antes de ejecutar las tres semillas del experimento definitivo se realizará un piloto con una semilla para cada una de las 14 configuraciones. Esta etapa permitirá verificar la factibilidad computacional, estabilidad, ausencia de fallos técnicos y adecuación de los parámetros operativos, incluyendo la consistencia entre las imágenes generadas y las anotaciones heredadas.
+
+El piloto no se utilizará para seleccionar configuraciones según mAP, FID, MS-SSIM, LPIPS, SDQM, SADGE u OLIP. Los ajustes derivados de fallos técnicos o de consistencia deberán realizarse antes del experimento definitivo y quedar documentados.
+
+\subsection{Protocolo de consistencia imagen--anotación}
+\label{sec:consistencia_imagen_anotacion}
+
+La correspondencia entre una imagen real y su versión sintética no garantiza
+que las cajas delimitadoras originales continúen siendo válidas, ya que la
+transformación puede modificar la presencia, localización o extensión del humo.
+Por ello, antes de evaluar los conjuntos sintéticos se aplicará un protocolo de
+consistencia imagen--anotación como control de calidad metodológico, independiente
+de las métricas de utilidad y del desempeño TSTR.
+
+En primer lugar, se verificará automáticamente que cada imagen conserve la resolución de $640\times512$ píxeles, el sistema de coordenadas y la correspondencia uno a uno con su imagen de origen, sin transformaciones geométricas no reflejadas en las anotaciones. Posteriormente, cada uno de los 42 conjuntos será auditado por un único evaluador sobre una muestra aleatoria inicial de 100 imágenes, estratificada proporcionalmente por secuencia. Cuando corresponda, se asegurará además la representación de imágenes sin humo. El evaluador permanecerá ciego a la configuración generativa cuando sea factible.
+
+Cada imagen se clasificará como válida, dudosa o inválida considerando la
+presencia, localización y extensión del humo respecto de las cajas heredadas,
+así como la eventual aparición de humo no anotado. Una imagen será inválida
+cuando exista una inconsistencia clara que requiera modificar la anotación y
+dudosa cuando la ambigüedad espacial del humo impida determinarlo
+justificadamente. Los casos dudosos serán revisados nuevamente después de un
+intervalo mínimo de 14 días.
+
+Para cada conjunto $j$ se estimará
+\[
+\hat q_{\mathrm{invalid},j}
+=
+\frac{n_{\mathrm{invalid},j}}{n_j},
+\]
+junto con un intervalo de confianza de Wilson al 95\% \cite{Wilson1927,Brown2001}. Se utilizará como regla operativa un umbral de $0.10$. Si el intervalo queda completamente por debajo del umbral, el control se considerará aprobado, si queda completamente por encima, se registrará un fallo de consistencia. Si incluye $0.10$ después de las primeras 100 imágenes, se auditarán otras 100. Si después de $n=200$ continúa incluyendo el umbral, el resultado se clasificará como indeterminado.
+
+El protocolo no modificará individualmente las anotaciones de los conjuntos principales ni eliminará imágenes: los 42 conjuntos conservarán sus 841 imágenes. Los estados de consistencia se determinarán independientemente de las métricas de evaluación y de mAP. Estos estados funcionarán como un control de calidad metodológico y su efecto sobre los resultados se examinará mediante el análisis de sensibilidad especificado posteriormente, sin reinterpretar $\hat q_{\mathrm{invalid}}$ como una medida de utilidad del conjunto.
+
+\subsection{Evaluación de los conjuntos de datos sintéticos}
+
+\subsubsection{Métricas tradicionales}
+
+La evaluación de conjuntos de datos sintéticos constituye un problema abierto, para el cual la literatura reciente no reconoce un protocolo de evaluación universalmente aceptado \cite{song2025gcv,sousa2024evaluating}. Diversos estudios coinciden en que ninguna métrica individual resulta suficiente para caracterizar de forma integral la calidad de un conjunto sintético, debido a que cada una evalúa dimensiones diferentes de la similitud entre los datos reales y los generados \cite{sousa2024evaluating,betzalel2022evaluation}. En consecuencia, las revisiones de literatura y los trabajos metodológicos recomiendan emplear múltiples métricas complementarias, permitiendo obtener una evaluación más representativa de las distintas propiedades relevantes de los datos sintéticos \cite{sousa2024evaluating,duminil2024assessing}.
+
+Considerando estas recomendaciones, en esta investigación se emplean tres métricas tradicionales que evalúan aspectos complementarios de la calidad de los conjuntos sintéticos: \textit{Fréchet Inception Distance} (FID), \textit{Multi-Scale Structural Similarity Index Measure} (MS-SSIM) y \textit{Learned Perceptual Image Patch Similarity} (LPIPS). La selección de estas métricas responde al objetivo de evaluar, respectivamente, la similitud distribucional, la preservación de la estructura visual y la similitud perceptual entre las imágenes reales y las imágenes sintéticas.
+
+FID constituye una de las métricas más utilizadas para evaluar modelos generativos, al estimar la distancia entre las distribuciones de características extraídas desde conjuntos de imágenes reales y sintéticas \cite{sousa2024evaluating}. No obstante, trabajos recientes han señalado limitaciones relacionadas con sus supuestos estadísticos, su sensibilidad al tamaño muestral y su capacidad para representar la percepción humana, por lo que se recomienda evitar su utilización como único criterio de evaluación \cite{jayasumana2023rethinking,betzalel2022evaluation}. 
+
+La preservación de la estructura visual se evalúa mediante MS-SSIM. Esta métrica extiende el índice SSIM tradicional mediante una comparación realizada en múltiples escalas espaciales, permitiendo representar diferencias estructurales presentes en imágenes con variaciones de resolución o frecuencia espacial \cite{hammou2025evaluating,sousa2024evaluating}. Dado que los conjuntos sintéticos utilizados en esta investigación se generan mediante la edición de imágenes reales, existe una correspondencia directa entre cada imagen original y su contraparte sintética, condición que permite la utilización de métricas de referencia completa como MS-SSIM para cuantificar la preservación de la estructura visual.
+
+Por su parte, LPIPS permite evaluar la similitud perceptual utilizando representaciones obtenidas mediante redes neuronales profundas entrenadas previamente, mostrando una mayor correlación con la percepción visual humana que las métricas basadas únicamente en comparaciones a nivel de píxel \cite{sousa2024evaluating,ghildyal2022shift}. De esta forma, LPIPS complementa la información entregada por FID y MS-SSIM al incorporar una evaluación de características visuales de mayor nivel semántico.
+
+En conjunto, la utilización de FID, MS-SSIM y LPIPS permite evaluar dimensiones distribucionales, estructurales y perceptuales de los conjuntos sintéticos. Esta estrategia sigue las recomendaciones metodológicas identificadas en la literatura reciente, donde se plantea que la combinación de métricas complementarias proporciona una caracterización más completa de la calidad de los datos sintéticos que la utilización de una única métrica \cite{sousa2024evaluating,duminil2024assessing,song2025gcv}. Asimismo, la selección de estas métricas resulta coherente con el objetivo de esta investigación, ya que permite disponer de caracterizaciones complementarias de los conjuntos sintéticos que posteriormente serán contrastadas con el desempeño alcanzado por el detector.
+
+\subsubsection{Estrategias orientadas a la tarea}
+Aunque las métricas tradicionales permiten caracterizar distintas dimensiones de la calidad visual de los conjuntos sintéticos, la literatura reciente indica que dichas medidas no necesariamente reflejan su utilidad para el entrenamiento de detectores de objetos \cite{song2025gcv,vasile2026generative}. En consecuencia, esta investigación complementa la evaluación anterior mediante estrategias orientadas a la tarea, cuyas medidas serán analizadas en relación con la utilidad de cada conjunto sintético para la tarea de detección de objetos.
+
+La incorporación de este tipo de métricas responde a una tendencia reciente en la evaluación de datos sintéticos, donde el interés ha evolucionado desde la medición exclusiva de la similitud visual hacia la estimación del desempeño que dichos datos pueden proporcionar en aplicaciones específicas de visión por computador \cite{song2025gcv,amad2025improvinggenerationevaluationsynthetic}. En este contexto, diversos trabajos metodológicos proponen utilizar medidas capaces de aproximar el comportamiento esperado de un modelo entrenado con datos sintéticos, reduciendo la dependencia de realizar repetidamente procesos completos de entrenamiento y evaluación para comparar diferentes conjuntos de datos \cite{song2025gcv,zenith2026sdqm,bartkowiak2026sadge}.
+
+Considerando este contexto, en la presente investigación se emplearán tres enfoques recientes representativos de esta línea de trabajo: \textit{Synthetic Data Quality Metric} (SDQM), SADGE y OLIP. La selección de estas métricas responde a que proporcionan caracterizaciones complementarias de los datos sintéticos potencialmente relevantes para tareas de visión por computador, incorporando información que trasciende la similitud visual evaluada por las métricas tradicionales. De esta forma, su utilización permite disponer de estimaciones obtenidas previamente al entrenamiento del detector, manteniendo un procedimiento de evaluación uniforme para todos los conjuntos sintéticos generados.
+
+No obstante, las estrategias orientadas a la tarea no sustituyen la evaluación experimental del desempeño del detector. En esta investigación, su función consiste en generar medidas que posteriormente serán contrastadas con el desempeño obtenido mediante el protocolo TSTR para determinar en qué medida permiten evaluar la utilidad efectiva de los conjuntos sintéticos para el entrenamiento de detectores de objetos.
+
+En consecuencia, la incorporación de métricas orientadas a la tarea complementa la evaluación realizada mediante métricas tradicionales de calidad visual, proporcionando distintas medidas para caracterizar los conjuntos sintéticos antes del entrenamiento del detector. Posteriormente, el análisis estadístico permitirá estudiar la relación entre dichas estimaciones y el desempeño obtenido mediante el protocolo TSTR, con el fin de analizar la aplicabilidad de estas estrategias de evaluación en escenarios donde los objetos presentan límites espaciales ambiguos.
+
+
+
+\subsection{Entrenamiento y evaluación del detector}
+
+Una vez evaluados los conjuntos de datos sintéticos mediante las métricas descritas anteriormente, se requiere evaluar qué tan útil resulta cada uno para el entrenamiento de detectores de objetos. Para ello, cada conjunto sintético será utilizado para entrenar un detector bajo un protocolo experimental uniforme, de modo que el desempeño obtenido sobre datos reales constituya la referencia para evaluar la utilidad efectiva de cada conjunto sintético y analizar la relación entre las estimaciones proporcionadas por las métricas y el desempeño alcanzado por el detector.
+
+Con este propósito se adoptará el protocolo \textit{Train on Synthetic, Test on Real} (TSTR) \cite{TSTR}. Bajo este protocolo, cada uno de los 42 detectores será entrenado exclusivamente utilizando las 841 imágenes del conjunto sintético correspondiente. Ninguna imagen del conjunto real de entrenamiento será incorporada directamente al entrenamiento del detector. La validación se realizará sobre las 191 imágenes reales de la secuencia 6, mientras que la evaluación final se efectuará sobre las 248 imágenes reales de la secuencia 7. Esta estrategia permite medir la capacidad del detector para generalizar desde el dominio sintético hacia el dominio real, evitando que la incorporación directa de imágenes reales durante el entrenamiento dificulte atribuir las diferencias de desempeño a los conjuntos sintéticos evaluados \cite{TSTR}.
+
+El detector empleado corresponderá a la variante YOLO11n. La elección de esta arquitectura responde a que la familia YOLO constituye una de las aproximaciones más ampliamente utilizadas para la detección de humo y fuego \cite{kumar2026review,ramos2025study}, mientras que las versiones más recientes mantienen un equilibrio adecuado entre desempeño y eficiencia computacional \cite{alkhammash2025comparative}, aspecto particularmente relevante considerando que el diseño experimental requiere entrenar 42 detectores. Dado que el objetivo de la investigación no consiste en comparar arquitecturas de detección, la variante seleccionada permanecerá fija durante todos los experimentos con el fin de proporcionar una referencia uniforme para evaluar la utilidad de los conjuntos sintéticos.
+
+Cada detector será inicializado desde la configuración arquitectónica de YOLO11n, sin utilizar pesos preentrenados en COCO. La tarea se configurará para detectar únicamente la clase humo, por lo que las anotaciones de fuego no se utilizarán como clase objetivo. Las imágenes que no contengan humo se conservarán como ejemplos negativos.
+
+Asimismo, todos los entrenamientos utilizarán una configuración idéntica de hiperparámetros. En particular, se realizarán 100 épocas sin detención temprana, con un tamaño de entrada de 640 píxeles y una misma semilla fija. El tamaño de lote, el optimizador, el número de \textit{workers} y el uso de precisión mixta se fijarán mediante una prueba técnica previa y permanecerán constantes durante los 42 entrenamientos.
+
+Del mismo modo, las estrategias de aumento de datos proporcionadas por la implementación oficial del detector se mantendrán constantes durante todos los experimentos. La literatura reciente reporta que estas técnicas pueden favorecer la capacidad de generalización cuando el entrenamiento se realiza con datos sintéticos \cite{nino2025synthetictorealobjectdetectionusing}. Por tanto, mantener una configuración uniforme permite reproducir un escenario representativo de uso sin introducir diferencias metodológicas entre los tratamientos experimentales \cite{dehban2019}.
+
+El conjunto real de validación se utilizará para seleccionar, mediante un criterio común, el checkpoint que alcance el mayor $\mathrm{mAP@50{:}95}$ para la clase humo durante las 100 épocas. Esta partición no se utilizará para actualizar los pesos mediante gradientes. Posteriormente, el checkpoint seleccionado será evaluado una única vez sobre el conjunto real de prueba, el cual no intervendrá en la selección de checkpoints ni en el ajuste de la configuración experimental.
+
+El resultado principal de utilidad para cada conjunto sintético $D_j$ será el $\mathrm{mAP@50{:}95}$ de la clase humo obtenido sobre el conjunto real de prueba:
+
+\[
+U_j = \mathrm{mAP@50{:}95}_{\mathrm{smoke},j}.
+\]
+
+Como resultado secundario se reportará el $\mathrm{mAP@50}$ de la misma clase. Este último se utilizará como análisis de sensibilidad frente a la exigencia espacial de los distintos umbrales de IoU, considerando la ambigüedad asociada a la delimitación del humo.
+
+
+
+\subsection{Análisis estadístico}
+
+El análisis estadístico estudiará la asociación entre las medidas proporcionadas
+por las estrategias de evaluación y la utilidad observada de los conjuntos
+sintéticos. La utilidad principal de cada conjunto $D_j$ corresponderá al
+$\mathrm{mAP@50{:}95}_{\mathrm{smoke},j}$ obtenido mediante TSTR, mientras que
+$\mathrm{mAP@50}_{\mathrm{smoke}}$ se utilizará como resultado secundario. La
+unidad experimental será cada conjunto sintético. El experimento comprende
+$N=42$ conjuntos, correspondientes a 14 configuraciones con tres semillas por
+configuración. Debido a que las semillas pertenecientes a una misma
+configuración constituyen réplicas relacionadas, las 42 unidades no se
+considerarán estadísticamente independientes.
+
+Antes del análisis, las métricas se orientarán de modo que valores mayores
+representen mayor utilidad esperada. La medida principal de asociación será el
+coeficiente de Spearman, dado que el interés se centra en relaciones monótonas
+sin requerir linealidad \cite{Mukaka2012}. Para evitar que una asociación global
+refleje únicamente diferencias entre familias generativas, Spearman se estimará
+ajustando por familia mediante residuos de escala probabilística
+(\textit{probability-scale residuals}) \cite{Liu2018Spearman}. De forma
+complementaria se calculará la correlación de Pearson ajustada por el mismo
+factor para caracterizar asociaciones lineales.
+
+La inferencia respetará la dependencia entre semillas mediante
+\textit{cluster bootstrap} a nivel de configuración
+\cite{FieldWelsh2007}. En cada réplica se remuestrearán con reemplazo
+configuraciones completas, conservando conjuntamente sus tres semillas y
+realizando el remuestreo de forma estratificada por familia generativa. Se
+utilizarán $B=9999$ réplicas para obtener intervalos de confianza del 95\% y
+pruebas bilaterales bootstrap para las asociaciones estimadas.
+
+Debido a que las seis estrategias se evaluarán respecto del mismo resultado
+principal, sus valores $p$ se ajustarán mediante el procedimiento de Holm para
+controlar el error familiar a un nivel de $0.05$ \cite{Holm1979}. Después de
+orientar las métricas, se considerará evidencia de aplicabilidad cuando la
+asociación principal satisfaga simultáneamente
+
+\[
+\widehat{\rho}_{S,F}\geq0.50
+\qquad\text{y}\qquad
+p_{\mathrm{Holm}}<0.05.
+\]
+
+El umbral $\rho=0.50$ constituye una decisión operativa del estudio y no un
+estándar universal. Su interpretación considerará además el intervalo de
+confianza: el incumplimiento del criterio no se interpretará automáticamente
+como ausencia de asociación cuando la incertidumbre continúe siendo compatible
+con asociaciones de magnitud relevante.
+
+Las asociaciones obtenidas por las métricas tradicionales y las estrategias
+orientadas a la tarea se compararán considerando que comparten la misma
+variable de utilidad y, por tanto, son dependientes
+\cite{Meng1992,Steiger1980,Hittner2003}. Para cada uno de los nueve pares
+predefinidos entre ambos grupos se estimará
+
+\[
+\Delta\rho_{ab}
+=
+\rho_{S,F}^{(a)}-\rho_{S,F}^{(b)}
+\]
+
+dentro del mismo \textit{cluster bootstrap}, obteniendo su intervalo de
+confianza y valor $p$ ajustado mediante Holm. El procedimiento de Meng,
+Rosenthal y Rubin \cite{Meng1992} se conservará como fundamento para reconocer
+la dependencia entre correlaciones, pero no constituirá el mecanismo
+inferencial principal, ya que no incorpora por sí mismo el agrupamiento por
+configuración.
+
+La estabilidad de los resultados se evaluará mediante tres análisis de
+sensibilidad: la repetición del análisis después de promediar las tres semillas
+de cada configuración ($n=14$), la exclusión de conjuntos identificados según
+el protocolo de consistencia imagen--anotación y la utilización de
+$\mathrm{mAP@50}_{\mathrm{smoke}}$ como resultado de utilidad en lugar de
+$\mathrm{mAP@50{:}95}_{\mathrm{smoke}}$.
+
+El tamaño experimental debe interpretarse considerando esta estructura de agrupamiento. Como referencia de planificación, bajo el supuesto simplificado de 42 observaciones independientes, un nivel de significancia bilateral de $\alpha=0.05$ y una potencia de $0.80$ corresponden aproximadamente a una correlación de magnitud $|r|\approx0.42$ mediante la aproximación basada en la transformación de Fisher. Esta referencia sugiere principalmente sensibilidad frente a asociaciones de magnitud moderada a alta, pero no constituye un cálculo exacto de potencia para el análisis propuesto, dado que la dependencia entre las tres semillas reduce la información efectiva disponible. La factibilidad computacional del protocolo se verificará previamente mediante la etapa piloto descrita en la Sección correspondiente. En este sentido, el diseño representa un compromiso entre diversidad experimental, incorporación de variabilidad intra-configuración, sensibilidad estadística y costo computacional.
+
+Finalmente, los resultados se interpretarán considerando conjuntamente la
+magnitud y dirección de las asociaciones, sus intervalos de confianza, la
+evidencia estadística ajustada por multiplicidad y su estabilidad en los
+análisis de sensibilidad. Las asociaciones observadas se limitarán al caso de
+estudio y al diseño experimental considerado, sin interpretarse como evidencia
+causal ni como validación de capacidad predictiva fuera de muestra.
+
+\section{Plan de trabajo}
+
+El plan de trabajo considera las actividades necesarias para ejecutar la investigación una vez aprobada la propuesta de tesis. La planificación contempla el desarrollo progresivo de las etapas experimentales. La Tabla~\ref{tab:plan_trabajo} presenta la distribución temporal estimada de las principales actividades de la investigación.
+
+\begin{table}[ht]
+\centering
+\caption{Planificación temporal de las actividades de investigación.}
+\label{tab:plan_trabajo}
+
+\renewcommand{\arraystretch}{1.5}
+
+\begin{tabularx}{\textwidth}{|p{6.5cm}|C|C|C|C|C|}
+\hline
+\textbf{Actividad} &
+\textbf{Ago} &
+\textbf{Sep} &
+\textbf{Oct} &
+\textbf{Nov} &
+\textbf{Dic} \\
+\hline
+
+Implementación y ajuste de los modelos generativos &
+\cellcolor{ganttblue!60} &
+\cellcolor{ganttblue!60} &
+&
+&
+\\
+\hline
+
+Generación de los conjuntos de datos sintéticos &
+&
+\cellcolor{ganttblue!60} &
+\cellcolor{ganttblue!60} &
+&
+\\
+\hline
+
+Evaluación de los conjuntos de datos sintéticos mediante métricas tradicionales y orientadas a la tarea &
+&
+&
+\cellcolor{ganttblue!60} &
+&
+\\
+\hline
+
+Entrenamiento y evaluación de los detectores utilizando el protocolo TSTR &
+&
+&
+\cellcolor{ganttblue!60} &
+\cellcolor{ganttblue!60} &
+\\
+\hline
+
+Análisis estadístico de los resultados experimentales &
+&
+&
+&
+\cellcolor{ganttblue!60} &
+\cellcolor{ganttblue!60}
+\\
+\hline
+
+Redacción de resultados, discusión y conclusiones &
+&
+&
+&
+\cellcolor{ganttblue!60} &
+\cellcolor{ganttblue!60}
+\\
+\hline
+
+Revisión final y ajustes del documento de tesis &
+&
+&
+&
+&
+\cellcolor{ganttblue!60}
+\\
+\hline
+
+\end{tabularx}
+
+\end{table}
+
+\bibliographystyle{splncs04}
+\bibliography{referencias}
+\end{document}
+
+
+
+
+
+

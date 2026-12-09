@@ -1,0 +1,22 @@
+{
+  "generator": "resnet_9blocks",
+  "discriminator": "basic",
+  "gan_mode": "lsgan",
+  "lr": 0.0002,
+  "beta1": 0.5,
+  "batch_size": 1,
+  "n_epochs": 100,
+  "n_epochs_decay": 100,
+  "crop_size": 256,
+  "horizontal_flip_training": true,
+  "generation_epoch": 200,
+  "generation_geometry": "original",
+  "configurations": [
+    {"id": "CG-1", "domain": "low", "lambda_A": 5, "lambda_B": 5, "lambda_identity": 0},
+    {"id": "CG-2", "domain": "low", "lambda_A": 10, "lambda_B": 10, "lambda_identity": 0.5},
+    {"id": "CG-3", "domain": "low", "lambda_A": 20, "lambda_B": 20, "lambda_identity": 1},
+    {"id": "CG-4", "domain": "high", "lambda_A": 5, "lambda_B": 5, "lambda_identity": 0},
+    {"id": "CG-5", "domain": "high", "lambda_A": 10, "lambda_B": 10, "lambda_identity": 0.5},
+    {"id": "CG-6", "domain": "high", "lambda_A": 20, "lambda_B": 20, "lambda_identity": 1}
+  ]
+}

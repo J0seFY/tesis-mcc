@@ -1,0 +1,79 @@
+\documentclass[tikz,border=8mm]{standalone}
+\usetikzlibrary{arrows.meta, calc}
+
+\definecolor{mainblue}{HTML}{1F4E79}
+\definecolor{breakred}{HTML}{C00000}
+\definecolor{gridgray}{HTML}{E0E0E0}
+\definecolor{labelgray}{HTML}{595959}
+
+\begin{document}
+\begin{tikzpicture}[x=0.045cm, y=1.3cm]
+    % Background Grid Lines for frame intervals
+    \foreach \x in {0, 50, 100, 150, 200, 250, 300} {
+        \draw[dashed, gridgray, line width=0.5pt] (\x, -0.6) -- (\x, 4.6);
+        \node[below, font=\scriptsize\sffamily\color{labelgray}] at (\x, -0.6) {\x};
+    }
+    \node[below=0.4cm, font=\small\sffamily\bfseries\color{labelgray}] at (150, -0.6) {Número de Fotograma (Frame)};
+
+    % --- SECUENCIA 3 ---
+    \node[left, font=\small\sffamily\bfseries] at (-15, 4) {Secuencia 3};
+    \draw[ultra thick, mainblue] (0,4) -- (290,4);
+    \fill[mainblue] (0,4) circle (2pt) node[above=2pt, font=\scriptsize\sffamily] {0};
+    \fill[mainblue] (290,4) circle (2pt) node[above=2pt, font=\scriptsize\sffamily] {290};
+
+    % --- SECUENCIA 4 (With alternating labels to prevent overlap) ---
+    \node[left, font=\small\sffamily\bfseries] at (-15, 3) {Secuencia 4};
+    \draw[ultra thick, mainblue] (0,3) -- (64,3);
+    \draw[ultra thick, mainblue] (72,3) -- (212,3);
+    \draw[ultra thick, mainblue] (220,3) -- (290,3);
+    \draw[ultra thick, mainblue] (292,3) -- (305,3);
+    % Discontinuities
+    \draw[thick, dashed, breakred] (64,3) -- (72,3);
+    \draw[thick, dashed, breakred] (212,3) -- (220,3);
+    \draw[thick, dashed, breakred] (290,3) -- (292,3);
+    % Node points and alternating text labels
+    \fill[mainblue] (0,3) circle (1.8pt) node[above=2pt, font=\scriptsize\sffamily] {0};
+    \fill[mainblue] (64,3) circle (1.8pt) node[above=2pt, font=\scriptsize\sffamily] {64};
+    \fill[mainblue] (72,3) circle (1.8pt) node[below=2pt, font=\scriptsize\sffamily] {72};
+    \fill[mainblue] (212,3) circle (1.8pt) node[above=2pt, font=\scriptsize\sffamily] {212};
+    \fill[mainblue] (220,3) circle (1.8pt) node[below=2pt, font=\scriptsize\sffamily] {220};
+    \fill[mainblue] (290,3) circle (1.8pt) node[above=2pt, font=\scriptsize\sffamily] {290};
+    \fill[mainblue] (292,3) circle (1.8pt) node[below=3pt, font=\scriptsize\sffamily] {292};
+    \fill[mainblue] (305,3) circle (1.8pt) node[above=2pt, font=\scriptsize\sffamily] {305};
+
+    % --- SECUENCIA 5 ---
+    \node[left, font=\small\sffamily\bfseries] at (-15, 2) {Secuencia 5};
+    \draw[ultra thick, mainblue] (3,2) -- (125,2);
+    \draw[ultra thick, mainblue] (138,2) -- (239,2);
+    \draw[ultra thick, mainblue] (243,2) -- (276,2);
+    % Discontinuities
+    \draw[thick, dashed, breakred] (125,2) -- (138,2);
+    \draw[thick, dashed, breakred] (239,2) -- (243,2);
+    % Labels
+    \fill[mainblue] (3,2) circle (1.8pt) node[above=2pt, font=\scriptsize\sffamily] {3};
+    \fill[mainblue] (125,2) circle (1.8pt) node[above=2pt, font=\scriptsize\sffamily] {125};
+    \fill[mainblue] (138,2) circle (1.8pt) node[below=2pt, font=\scriptsize\sffamily] {138};
+    \fill[mainblue] (239,2) circle (1.8pt) node[above=2pt, font=\scriptsize\sffamily] {239};
+    \fill[mainblue] (243,2) circle (1.8pt) node[below=2pt, font=\scriptsize\sffamily] {243};
+    \fill[mainblue] (276,2) circle (1.8pt) node[above=2pt, font=\scriptsize\sffamily] {276};
+
+    % --- SECUENCIA 6 ---
+    \node[left, font=\small\sffamily\bfseries] at (-15, 1) {Secuencia 6};
+    \draw[ultra thick, mainblue] (0,1) -- (130,1);
+    \draw[ultra thick, mainblue] (132,1) -- (191,1);
+    % Discontinuities
+    \draw[thick, dashed, breakred] (130,1) -- (132,1);
+    % Labels
+    \fill[mainblue] (0,1) circle (1.8pt) node[above=2pt, font=\scriptsize\sffamily] {0};
+    \fill[mainblue] (130,1) circle (1.8pt) node[above=2pt, font=\scriptsize\sffamily] {130};
+    \fill[mainblue] (132,1) circle (1.8pt) node[below=2pt, font=\scriptsize\sffamily] {132};
+    \fill[mainblue] (191,1) circle (1.8pt) node[above=2pt, font=\scriptsize\sffamily] {191};
+
+    % --- SECUENCIA 7 ---
+    \node[left, font=\small\sffamily\bfseries] at (-15, 0) {Secuencia 7};
+    \draw[ultra thick, mainblue] (0,0) -- (247,0);
+    \fill[mainblue] (0,0) circle (2pt) node[above=2pt, font=\scriptsize\sffamily] {0};
+    \fill[mainblue] (247,0) circle (2pt) node[above=2pt, font=\scriptsize\sffamily] {247};
+
+\end{tikzpicture}
+\end{document}
